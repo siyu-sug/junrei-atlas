@@ -1746,20 +1746,6 @@ img {
   pointer-events: none;
 }
 
-.map-panel::after {
-  position: absolute;
-  top: -168px;
-  right: 5%;
-  z-index: 0;
-  width: 390px;
-  height: 390px;
-  border: 1px solid rgba(179, 58, 48, 0.14);
-  border-radius: 50%;
-  background: rgba(226, 154, 127, 0.075);
-  content: "";
-  pointer-events: none;
-}
-
 .japan-map {
   position: absolute;
   inset: 0;
