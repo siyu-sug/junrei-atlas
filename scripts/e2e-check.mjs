@@ -69,6 +69,14 @@ function zoomFromTransform(transform) {
   return Number(transform.match(/scale\(([\d.]+)\)/)?.[1] ?? 0);
 }
 
+async function waitForHome(page, timeout = 5000) {
+  await page.waitForFunction(
+    () => document.querySelector('.map-viewport')?.getAttribute('transform') === 'translate(0,0) scale(1)',
+    undefined,
+    { timeout },
+  );
+}
+
 // ───────────────────────── 桌面端 1440 × 900 ─────────────────────────
 {
   const context = await browser.newContext({
@@ -203,12 +211,13 @@ function zoomFromTransform(transform) {
   await page.waitForTimeout(420);
   const afterZoom = await mapState(page);
   assert.ok(zoomFromTransform(afterZoom.transform) > 2);
-  assert.equal(afterZoom.markers, 82);
-  assert.equal(afterZoom.nodeCount, 82);
+  assert.ok(afterZoom.markers > 0 && afterZoom.markers <= 82);
+  assert.equal(afterZoom.nodeCount, afterZoom.markers);
   assert.equal(afterZoom.clusters, 0);
+  assert.ok(afterZoom.countText.includes('82 个地点'), 'HUD keeps the total country count while offscreen pins are culled');
   await shot(page, 'desktop-zoomed');
   await page.locator('.map-control').last().click();
-  await page.waitForTimeout(900);
+  await waitForHome(page);
   assert.match((await mapState(page)).transform, /^translate\(0,0\) scale\(1\)$/);
 
   const firstMarker = page.locator('.map-marker[aria-label^="小樽运河"]');
@@ -327,7 +336,7 @@ function zoomFromTransform(transform) {
   await page.waitForSelector('.detail-drawer', { state: 'detached' });
   await page.waitForTimeout(900);
   await page.locator('.map-control').last().click();
-  await page.waitForTimeout(800);
+  await waitForHome(page);
 
   const mapBox = await page.locator('.map-panel').boundingBox();
   assert.ok(mapBox);
@@ -385,7 +394,7 @@ function zoomFromTransform(transform) {
   // 后退一次：关掉详情，筛选保持「仅柯南」。
   await page.goBack();
   await page.waitForSelector('.detail-drawer', { state: 'detached' });
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => document.querySelectorAll('.map-marker').length === 40, undefined, { timeout: 5000 });
   assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
   assert.equal(new URL(page.url()).searchParams.has('place'), false);
   assert.equal((await mapState(page)).represented, 40);
@@ -480,7 +489,8 @@ function zoomFromTransform(transform) {
     await plus.click();
     await page.waitForTimeout(420);
     const state = await mapState(page);
-    assert.equal(state.markers, 82, 'every zoom level keeps all 82 individual markers');
+    assert.ok(state.markers > 0 && state.markers <= 82, 'visible markers are culled as the viewport tightens');
+    assert.ok(state.countText.includes('82 个地点'), 'HUD keeps the total of 82 places');
     assert.equal(state.clusters, 0);
     if (index === 3) {
       prefectureZoom = { state, labels: await labelCounts() };
@@ -518,7 +528,7 @@ function zoomFromTransform(transform) {
   }
 
   await page.locator('.map-control').last().click();
-  await page.waitForTimeout(900);
+  await waitForHome(page);
   assert.match((await mapState(page)).transform, /^translate\(0,0\) scale\(1\)$/);
   assert.equal((await labelCounts()).regions, 8);
   summary.desktop.detailZoom = {

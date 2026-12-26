@@ -24,6 +24,7 @@ import {
   loadJapanMunicipalities,
   type JapanGeo,
   type MunicipalityCollection,
+  type MunicipalityFeature,
   type PrefectureCollection,
   type PrefectureLabel,
 } from '../lib/geo';
@@ -148,6 +149,28 @@ interface MapPoint {
   y: number;
 }
 
+interface ScreenMapPoint extends MapPoint {
+  screenX: number;
+  screenY: number;
+}
+
+interface MunicipalityIndexItem {
+  feature: MunicipalityFeature;
+  minLng: number;
+  minLat: number;
+  maxLng: number;
+  maxLat: number;
+}
+
+interface MunicipalityShape {
+  key: string;
+  d: string;
+  labelX: number;
+  labelY: number;
+  area: number;
+  name: string;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -180,6 +203,26 @@ function estimateTextWidth(label: string, fontSize: number): number {
     units += character.charCodeAt(0) < 128 ? 0.58 : 1;
   }
   return Math.ceil(units * fontSize);
+}
+
+function getMunicipalityBounds(feature: MunicipalityFeature): [number, number, number, number] {
+  let minLng = Number.POSITIVE_INFINITY;
+  let minLat = Number.POSITIVE_INFINITY;
+  let maxLng = Number.NEGATIVE_INFINITY;
+  let maxLat = Number.NEGATIVE_INFINITY;
+  const polygons =
+    feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+  for (const polygon of polygons) {
+    for (const ring of polygon) {
+      for (const [lng, lat] of ring) {
+        if (lng < minLng) minLng = lng;
+        if (lng > maxLng) maxLng = lng;
+        if (lat < minLat) minLat = lat;
+        if (lat > maxLat) maxLat = lat;
+      }
+    }
+  }
+  return [minLng, minLat, maxLng, maxLat];
 }
 
 function OkinawaInset({ geo }: { geo: JapanGeo }) {
@@ -235,6 +278,7 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
+  const zoomFrameRef = useRef<number | null>(null);
   const viewRef = useRef<ZoomTransform>(zoomIdentity);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [view, setView] = useState<ZoomTransform>(zoomIdentity);
@@ -317,45 +361,39 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
       prefectures: geo.mainland.features.map((feature) => ({
         code: feature.properties.code,
         d: path(feature) ?? '',
+        bounds: path.bounds(feature),
       })),
       graticule: path(graticule()) ?? '',
       labels: getPrefectureLabels(geo.mainland),
     };
   }, [geo, projection]);
 
-  const municipalityShapes = useMemo(() => {
-    if (!municipalities || !projection) return [];
-    const path = geoPath(projection);
-    return municipalities.features
-      .map((feature, index) => {
-        const d = path(feature) ?? '';
-        const [[minX, minY], [maxX, maxY]] = path.bounds(feature);
-        const [labelX, labelY] = path.centroid(feature);
-        const area = path.area(feature);
-        return {
-          key: `${feature.properties.code || feature.properties.name}-${index}`,
-          d,
-          minX,
-          minY,
-          maxX,
-          maxY,
-          labelX,
-          labelY,
-          area: Number.isFinite(area) ? area : 0,
-          name: feature.properties.name,
-        };
-      })
-      .filter(
-        (shape) =>
-          shape.d.length > 0 &&
-          Number.isFinite(shape.minX) &&
-          Number.isFinite(shape.minY) &&
-          Number.isFinite(shape.maxX) &&
-          Number.isFinite(shape.maxY) &&
-          Number.isFinite(shape.labelX) &&
-          Number.isFinite(shape.labelY),
-      );
-  }, [municipalities, projection]);
+  // 只先计算 1905 个市町村的地理包围盒（很便宜）；投影后的路径、面积与标注点
+  // 等到某个市町村真的进入视口时才生成并缓存，避免放大到 6.5× 时一次性卡顿 400ms。
+  const municipalityIndex = useMemo<MunicipalityIndexItem[]>(() => {
+    if (!municipalities) return [];
+    return municipalities.features.map((feature) => {
+      const [minLng, minLat, maxLng, maxLat] = getMunicipalityBounds(feature);
+      return { feature, minLng, minLat, maxLng, maxLat };
+    });
+  }, [municipalities]);
+  const municipalityShapeCache = useMemo(() => new Map<number, MunicipalityShape>(), [projection]);
+
+  // 高倍率下只绘制当前视口附近的都道府县路径，避免每帧栅格化全国 47 个
+  // 高精度多边形（约 8 万顶点）；低倍率时仍是全部 47 个县。
+  const visiblePrefectures = useMemo(() => {
+    if (!shapes) return [];
+    if (view.k < MUNICIPALITY_MIN_ZOOM) return shapes.prefectures;
+    const padding = 32;
+    const minX = (-view.x - padding) / view.k;
+    const maxX = (size.width - view.x + padding) / view.k;
+    const minY = (-view.y - padding) / view.k;
+    const maxY = (size.height - view.y + padding) / view.k;
+    return shapes.prefectures.filter((prefecture) => {
+      const [[left, top], [right, bottom]] = prefecture.bounds;
+      return right >= minX && left <= maxX && bottom >= minY && top <= maxY;
+    });
+  }, [shapes, size.width, size.height, view.k, view.x, view.y]);
 
   const basePoints = useMemo<MapPoint[]>(() => {
     if (!projection) return [];
@@ -368,16 +406,24 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     return result;
   }, [places, projection]);
 
-  // 始终把每个地点作为独立图钉渲染，不再合并为聚合圆点。
-  // 选中图钉放在最后绘制，保证它浮在周围密集的图钉之上。
-  const renderedPoints = useMemo(
-    () =>
-      [...basePoints].sort(
-        (a, b) =>
-          Number(a.place.location.id === selectedId) - Number(b.place.location.id === selectedId),
-      ),
-    [basePoints, selectedId],
-  );
+  // 每个地点仍是独立图钉，不再合并为聚合圆点；但只挂载当前视口附近的图钉。
+  // 高倍率下通常只剩个位数到十几个，省去对视野外几十个 SVG 节点的逐帧重算。
+  const renderedPoints = useMemo<ScreenMapPoint[]>(() => {
+    const margin = 28;
+    const visible: ScreenMapPoint[] = [];
+    for (const point of basePoints) {
+      const screenX = point.x * view.k + view.x;
+      const screenY = point.y * view.k + view.y;
+      if (screenX < -margin || screenX > size.width + margin || screenY < -margin || screenY > size.height + margin) {
+        continue;
+      }
+      visible.push({ ...point, screenX, screenY });
+    }
+    return visible.sort(
+      (a, b) =>
+        Number(a.place.location.id === selectedId) - Number(b.place.location.id === selectedId),
+    );
+  }, [basePoints, selectedId, size.width, size.height, view.k, view.x, view.y]);
 
   const activePrefecture =
     places.find((place) => place.location.id === selectedId)?.location.prefectureCode ?? null;
@@ -420,7 +466,13 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
       .on('zoom', (event: D3ZoomEvent<SVGSVGElement, unknown>) => {
         const next = event.transform;
         viewRef.current = next;
-        setView(next);
+        // 滚轮和拖拽一帧内可能触发多次 zoom 事件；合并为一次 React 渲染，
+        // 避免重复计算图钉、视野内市区町村边界和标签碰撞。
+        if (zoomFrameRef.current !== null) return;
+        zoomFrameRef.current = window.requestAnimationFrame(() => {
+          zoomFrameRef.current = null;
+          setView(viewRef.current);
+        });
       });
 
     zoomRef.current = behavior;
@@ -431,6 +483,10 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     setView(zoomIdentity);
 
     return () => {
+      if (zoomFrameRef.current !== null) {
+        window.cancelAnimationFrame(zoomFrameRef.current);
+        zoomFrameRef.current = null;
+      }
       selection.on('.zoom', null);
       selection.interrupt();
       zoomRef.current = null;
@@ -574,8 +630,8 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     const candidates = renderedPoints
       .map((point) => ({
         point,
-        screenX: point.x * view.k + view.x,
-        screenY: point.y * view.k + view.y,
+        screenX: point.screenX,
+        screenY: point.screenY,
       }))
       .filter(
         ({ screenX, screenY }) =>
@@ -623,19 +679,45 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     }
   }
 
-  // 只把当前视口内的市区町村路径挂到 SVG；最多 1905 个，避免每次平移 / 缩放
-  // 都重绘全国全部边界。bbox 已在投影坐标里，和 view 的平移缩放一致。
+  // 只把当前视口内的市区町村路径挂到 SVG；投影路径与标注数据按需生成并缓存，
+  // 平移 / 缩放时不再重算 1905 个市町村，只补充新进入视野的少量条目。
   const visibleMunicipalities = useMemo(() => {
-    if (view.k < MUNICIPALITY_MIN_ZOOM || municipalityShapes.length === 0) return [];
+    if (view.k < MUNICIPALITY_MIN_ZOOM || municipalityIndex.length === 0 || !projection) return [];
+    const path = geoPath(projection);
     const padding = 24;
-    const minX = (-view.x - padding) / view.k;
-    const maxX = (size.width - view.x + padding) / view.k;
-    const minY = (-view.y - padding) / view.k;
-    const maxY = (size.height - view.y + padding) / view.k;
-    return municipalityShapes.filter(
-      (shape) => shape.maxX >= minX && shape.minX <= maxX && shape.maxY >= minY && shape.minY <= maxY,
-    );
-  }, [municipalityShapes, size.width, size.height, view.x, view.y, view.k]);
+    const northWest = projection.invert?.([(-view.x - padding) / view.k, (-view.y - padding) / view.k]);
+    const southEast = projection.invert?.([
+      (size.width - view.x + padding) / view.k,
+      (size.height - view.y + padding) / view.k,
+    ]);
+    if (!northWest || !southEast) return [];
+    const minLng = Math.min(northWest[0], southEast[0]);
+    const maxLng = Math.max(northWest[0], southEast[0]);
+    const minLat = Math.min(northWest[1], southEast[1]);
+    const maxLat = Math.max(northWest[1], southEast[1]);
+    const result: MunicipalityShape[] = [];
+    for (let index = 0; index < municipalityIndex.length; index += 1) {
+      const item = municipalityIndex[index];
+      if (item.maxLng < minLng || item.minLng > maxLng || item.maxLat < minLat || item.minLat > maxLat) continue;
+      let shape = municipalityShapeCache.get(index);
+      if (!shape) {
+        const d = path(item.feature) ?? '';
+        const [labelX, labelY] = path.centroid(item.feature);
+        const area = path.area(item.feature);
+        shape = {
+          key: `${item.feature.properties.code || item.feature.properties.name}-${index}`,
+          d,
+          labelX: Number.isFinite(labelX) ? labelX : 0,
+          labelY: Number.isFinite(labelY) ? labelY : 0,
+          area: Number.isFinite(area) ? area : 0,
+          name: item.feature.properties.name,
+        };
+        municipalityShapeCache.set(index, shape);
+      }
+      if (shape.d) result.push(shape);
+    }
+    return result;
+  }, [municipalityIndex, municipalityShapeCache, projection, size.width, size.height, view.k, view.x, view.y]);
 
   // 更高倍率时显示互不碰撞的市区町村名，让「金沢市 / 白山市 / 野々市市」这类
   // 城市内部细节真正可读；城市与图钉标注留给后面的更高优先级图层。
@@ -716,9 +798,11 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
               className="map-viewport"
               transform={`translate(${view.x},${view.y}) scale(${view.k})`}
             >
-              <path d={shapes.graticule} className="map-graticule" aria-hidden="true" />
-              <g className="map-prefectures">
-                {shapes.prefectures.map((prefecture) => (
+              {view.k < MUNICIPALITY_MIN_ZOOM ? (
+                <path d={shapes.graticule} className="map-graticule" aria-hidden="true" />
+              ) : null}
+              <g className={`map-prefectures${view.k >= 4 ? ' is-flat' : ''}`}>
+                {visiblePrefectures.map((prefecture) => (
                   <path
                     key={prefecture.code}
                     d={prefecture.d}
@@ -828,8 +912,7 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
                 const location = place.location;
                 const selected = location.id === selectedId;
                 const label = location.name;
-                const screenX = point.x * view.k + view.x;
-                const screenY = point.y * view.k + view.y;
+                const { screenX, screenY } = point;
                 const pillWidth = Math.min(estimatePillWidth(label), Math.max(120, size.width - 24));
                 let pillX = screenX + 17;
                 if (pillX + pillWidth > size.width - 12) pillX = screenX - 17 - pillWidth;

@@ -69,10 +69,10 @@
         "empty": false
       },
       "afterZoom": {
-        "markers": 82,
+        "markers": 70,
         "clusters": 0,
-        "nodeCount": 82,
-        "represented": 82,
+        "nodeCount": 70,
+        "represented": 70,
         "selected": 0,
         "transform": "translate(-853.6658954788061,-637.8858492748955) scale(2.25)",
         "countText": "显示 82 个地点· 2 部作品点击图钉查看",
@@ -116,10 +116,10 @@
       },
       "prefectureZoom": {
         "state": {
-          "markers": 82,
+          "markers": 56,
           "clusters": 0,
-          "nodeCount": 82,
-          "represented": 82,
+          "nodeCount": 56,
+          "represented": 56,
           "selected": 0,
           "transform": "translate(-1621.9652014097314,-1211.9831136223015) scale(3.375)",
           "countText": "显示 82 个地点· 2 部作品点击图钉查看",
@@ -140,10 +140,10 @@
       },
       "municipalityZoom": {
         "state": {
-          "markers": 82,
+          "markers": 7,
           "clusters": 0,
-          "nodeCount": 82,
-          "represented": 82,
+          "nodeCount": 7,
+          "represented": 7,
           "selected": 0,
           "transform": "translate(-4503.087598650702,-3364.847854925074) scale(7.59375)",
           "countText": "显示 82 个地点· 2 部作品点击图钉查看",
@@ -164,10 +164,10 @@
       },
       "cityZoom": {
         "state": {
-          "markers": 82,
+          "markers": 4,
           "clusters": 0,
-          "nodeCount": 82,
-          "represented": 82,
+          "nodeCount": 4,
+          "represented": 4,
           "selected": 0,
           "transform": "translate(-7096.097756167575,-5302.4261220975695) scale(11.390625)",
           "countText": "显示 82 个地点· 2 部作品点击图钉查看",
@@ -188,10 +188,10 @@
       },
       "maxZoom": {
         "state": {
-          "markers": 82,
+          "markers": 3,
           "clusters": 0,
-          "nodeCount": 82,
-          "represented": 82,
+          "nodeCount": 3,
+          "represented": 3,
           "selected": 0,
           "transform": "translate(-174147.84267767647,-130128.71325207868) scale(256)",
           "countText": "显示 82 个地点· 2 部作品点击图钉查看",
@@ -221,10 +221,10 @@
     },
     "afterLocate": {
       "state": {
-        "markers": 82,
+        "markers": 4,
         "clusters": 0,
-        "nodeCount": 82,
-        "represented": 82,
+        "nodeCount": 4,
+        "represented": 4,
         "selected": 1,
         "transform": "translate(-1633.6452265706343,-3695.733118878791) scale(7.8)",
         "countText": "显示 82 个地点· 2 部作品点击图钉查看",
@@ -235,10 +235,10 @@
         "empty": false
       },
       "marker": {
-        "x": 161.9744873046875,
+        "x": 167.19398498535156,
         "y": 417.5,
-        "width": 113.5255126953125,
-        "height": 66.5255126953125
+        "width": 108.30601501464844,
+        "height": 61.3060302734375
       }
     }
   },
