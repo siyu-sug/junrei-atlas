@@ -98,6 +98,14 @@
       "initial": "translate(0,0) scale(1)",
       "afterWheel": "translate(-743.5842679317416,-464.74016745733854) scale(2.056227653312133)",
       "afterDrag": "translate(-856.5842679317416,-512.7401674573385) scale(2.056227653312133)"
+    },
+    "history": {
+      "initialHistoryLength": 2,
+      "afterActionsHistoryLength": 4,
+      "beforeInvalidatingFilter": 4,
+      "marker": "八丈岛，实景可访",
+      "placeId": "hachijo",
+      "openedTitle": "八丈岛"
     }
   },
   "mobile": {
@@ -123,10 +131,10 @@
         "empty": false
       },
       "marker": {
-        "x": 161.1543426513672,
-        "y": 417.1543273925781,
-        "width": 114.34565734863281,
-        "height": 67.69134521484375
+        "x": 160.95730590820312,
+        "y": 416.9573059082031,
+        "width": 114.54269409179688,
+        "height": 68.08538818359375
       }
     }
   },

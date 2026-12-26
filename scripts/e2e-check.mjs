@@ -342,6 +342,94 @@ function zoomFromTransform(transform) {
   await context.close();
 }
 
+// ───────────────────────── 浏览器前进 / 后退 ─────────────────────────
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'zh-CN' });
+  const page = await preparePage(context);
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await ready(page);
+  const initialHistoryLength = await page.evaluate(() => history.length);
+
+  // 用户筛选是第一条可返回的历史记录。
+  await page.locator('.filter-trigger').click();
+  await page.waitForSelector('.filter-popover');
+  await page.waitForTimeout(280);
+  await page.locator('.filter-work').nth(0).click();
+  await waitForPlaces(page, 40);
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.filter-popover', { state: 'detached' });
+  await page.waitForTimeout(350);
+
+  // 打开地点详情是第二条可返回的历史记录。
+  const firstMarker = page.locator('.map-marker').first();
+  const firstMarkerLabel = (await firstMarker.getAttribute('aria-label')) ?? '';
+  await firstMarker.locator('.marker__ring').click();
+  await page.waitForSelector('.detail-drawer .detail');
+  await page.waitForTimeout(800);
+  const openedTitle = await page.locator('.detail__title').innerText();
+  const detailSearch = new URL(page.url()).search;
+  const placeId = new URL(page.url()).searchParams.get('place');
+  assert.ok(placeId);
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
+  const afterActionsHistoryLength = await page.evaluate(() => history.length);
+  assert.equal(afterActionsHistoryLength, initialHistoryLength + 2);
+
+  // 后退一次：关掉详情，筛选保持「仅柯南」。
+  await page.goBack();
+  await page.waitForSelector('.detail-drawer', { state: 'detached' });
+  await page.waitForTimeout(200);
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
+  assert.equal(new URL(page.url()).searchParams.has('place'), false);
+  assert.equal((await mapState(page)).represented, 40);
+
+  // 再后退一次：恢复初始的两部作品。
+  await page.goBack();
+  await waitForPlaces(page, 82);
+  await page.waitForTimeout(300);
+  assert.equal(new URL(page.url()).search, '');
+  assert.equal((await mapState(page)).selected, 0);
+
+  // 前进两次：先恢复「仅柯南」，再恢复同一个地点详情。
+  await page.goForward();
+  await waitForPlaces(page, 40);
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
+  await page.goForward();
+  await page.waitForSelector('.detail-drawer .detail');
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.detail__title').innerText(), openedTitle);
+  assert.equal(new URL(page.url()).search, detailSearch);
+  assert.equal((await mapState(page)).selected, 1);
+
+  // 清空最后一部的筛选时，详情会被一起收起；这一步只应新增一条历史记录。
+  await page.locator('.filter-trigger').click();
+  await page.waitForSelector('.filter-popover');
+  await page.waitForTimeout(280);
+  const beforeInvalidatingFilter = await page.evaluate(() => history.length);
+  await page.locator('.filter-work').nth(1).click();
+  await page.waitForSelector('.map-empty');
+  await page.waitForSelector('.detail-drawer', { state: 'detached' });
+  await page.waitForTimeout(150);
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'none');
+  assert.equal(new URL(page.url()).searchParams.has('place'), false);
+  assert.equal(await page.evaluate(() => history.length), beforeInvalidatingFilter + 1);
+
+  // 返回后，筛选和被自动收起的详情一起恢复。
+  await page.goBack();
+  await page.waitForSelector('.detail-drawer .detail');
+  assert.equal(new URL(page.url()).search, detailSearch);
+  assert.equal(await page.locator('.detail__title').innerText(), openedTitle);
+  summary.desktop.history = {
+    initialHistoryLength,
+    afterActionsHistoryLength,
+    beforeInvalidatingFilter,
+    marker: firstMarkerLabel,
+    placeId,
+    openedTitle,
+  };
+  await context.close();
+}
+
 // ───────────────────────── 手机端 390 × 844 ─────────────────────────
 {
   const context = await browser.newContext({

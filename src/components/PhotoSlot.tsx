@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { ImageAsset } from '../data/types';
 
 interface PhotoSlotProps {
@@ -18,10 +18,22 @@ interface PhotoSlotProps {
  */
 export function PhotoSlot({ image, eyebrow, title, subtitle, concept = false }: PhotoSlotProps) {
   const id = useId().replace(/:/g, '');
-  if (image?.src) {
+  const imageSrc = image?.src;
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [imageSrc]);
+
+  if (image?.src && !imageFailed) {
     return (
       <figure className="photo-slot photo-slot--filled">
-        <img src={image.src} alt={image.alt || title} loading="lazy" />
+        <img
+          src={image.src}
+          alt={image.alt || title}
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+        />
         {image.credit ? (
           <figcaption>
             {image.credit}

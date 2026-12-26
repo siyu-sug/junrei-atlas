@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -13,7 +13,7 @@ import {
   TrainFront,
   Users,
 } from 'lucide-react';
-import type { PlaceView } from '../data/types';
+import type { ImageAsset, PlaceView } from '../data/types';
 import { PLACE_CATEGORIES, PRECISION_LABELS } from '../data/types';
 import { formatCoordinates, getExternalMap } from '../lib/format';
 import { PhotoSlot } from './PhotoSlot';
@@ -23,6 +23,33 @@ interface PlaceDetailProps {
   onBack: () => void;
   onLocate: (location: PlaceView['location']) => void;
   onShare: (locationId: string) => void;
+}
+
+function ScenePhoto({ image, fallbackAlt }: { image: ImageAsset; fallbackAlt: string }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [image.src]);
+
+  if (!image.src || failed) return null;
+
+  return (
+    <figure className="scene-photo">
+      <img
+        src={image.src}
+        alt={image.alt || fallbackAlt}
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+      {image.credit ? (
+        <figcaption>
+          {image.credit}
+          {image.license ? ` · ${image.license}` : ''}
+        </figcaption>
+      ) : null}
+    </figure>
+  );
 }
 
 export function PlaceDetail({ place, onBack, onLocate, onShare }: PlaceDetailProps) {
@@ -168,15 +195,7 @@ export function PlaceDetail({ place, onBack, onLocate, onShare }: PlaceDetailPro
                   <p className="appearance__synopsis">{appearance.synopsis}</p>
 
                   {appearance.image?.src ? (
-                    <figure className="scene-photo">
-                      <img src={appearance.image.src} alt={appearance.image.alt || appearance.sceneTitle} loading="lazy" />
-                      {appearance.image.credit ? (
-                        <figcaption>
-                          {appearance.image.credit}
-                          {appearance.image.license ? ` · ${appearance.image.license}` : ''}
-                        </figcaption>
-                      ) : null}
-                    </figure>
+                    <ScenePhoto image={appearance.image} fallbackAlt={appearance.sceneTitle} />
                   ) : null}
 
                   <div className="appearance__meta">

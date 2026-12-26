@@ -78,6 +78,8 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const mapRef = useRef<JapanMapHandle>(null);
   const toastTimer = useRef<number | null>(null);
+  // 首次进入和 popstate 只校正当前历史记录；用户主动改变筛选或地点时再新增记录。
+  const replaceHistoryOnSync = useRef(true);
 
   const selectedWorkSet = useMemo(() => new Set(selectedWorkIds), [selectedWorkIds]);
   const places = useMemo(() => getVisiblePlaces(catalog, selectedWorkSet), [selectedWorkSet]);
@@ -99,27 +101,42 @@ export default function App() {
   }, [selectedId, activePlaceIsVisible]);
 
   // 将当前状态同步回可分享的 URL（不刷新页面）。
+  // 用户每次切换筛选或打开 / 关闭地点都新增一条历史记录，浏览器前进 / 后退
+  // 才能在筛选与地点之间往返；首次载入、popstate 与非法参数纠正只替换当前记录。
   useEffect(() => {
     const params = new URLSearchParams();
     const orderedSelected = ALL_WORK_IDS.filter((id) => selectedWorkSet.has(id));
     if (orderedSelected.length === 0) params.set('works', 'none');
     else if (orderedSelected.length !== ALL_WORK_IDS.length) params.set('works', orderedSelected.join(','));
-    if (selectedId) params.set('place', selectedId);
+    if (selectedId && activePlaceIsVisible) params.set('place', selectedId);
     const search = params.toString();
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${search ? `?${search}` : ''}`);
-  }, [selectedWorkSet, selectedId]);
+    const nextUrl = `${window.location.pathname}${search ? `?${search}` : ''}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (nextUrl !== currentUrl) {
+      if (replaceHistoryOnSync.current) {
+        window.history.replaceState(window.history.state, '', nextUrl);
+      } else {
+        window.history.pushState(window.history.state, '', nextUrl);
+      }
+    }
+    replaceHistoryOnSync.current = false;
+  }, [selectedWorkSet, selectedId, activePlaceIsVisible]);
 
   // 浏览器前进 / 后退时恢复筛选与地点。
   useEffect(() => {
     const handlePopState = () => {
       const next = readUrlState();
+      replaceHistoryOnSync.current = true;
       setSelectedWorkIds(next.workIds);
       setSelectedId(next.placeId);
       setDetailOpen(Boolean(next.placeId));
       if (next.placeId) {
         const location = catalog.locationMap.get(next.placeId);
         if (location) {
-          window.setTimeout(() => mapRef.current?.focusLocation(location, { offsetX: drawerOffset() }), 90);
+          window.setTimeout(
+            () => mapRef.current?.focusLocation(location, { offsetX: isNarrow ? 0 : -DRAWER_WIDTH / 2 }),
+            90,
+          );
         }
       } else {
         window.setTimeout(() => mapRef.current?.resetView(false), 40);
@@ -127,7 +144,7 @@ export default function App() {
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [isNarrow]);
 
   useEffect(
     () => () => {
