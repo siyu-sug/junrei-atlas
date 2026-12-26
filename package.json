@@ -1,0 +1,44 @@
+{
+  "name": "junrei-atlas",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "巡礼帖：把故事里的日本，走成自己的地图。",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "vitest run --pool=threads",
+    "test:e2e": "node scripts/e2e-check.mjs",
+    "test:content": "node scripts/content-check.mjs",
+    "test:viewport": "node scripts/viewport-check.mjs",
+    "geodata:fetch": "node scripts/fetch-geodata.mjs public/japan-prefectures.geojson",
+    "typecheck": "tsc --noEmit",
+    "validate": "tsc --noEmit && vitest run --pool=threads && vite build"
+  },
+  "dependencies": {
+    "@fontsource-variable/cormorant-garamond": "^6.0.0",
+    "@fontsource-variable/noto-sans-sc": "^6.0.0",
+    "@fontsource-variable/noto-serif-sc": "^6.0.0",
+    "d3-ease": "^3.0.2",
+    "d3-geo": "^3.1.2",
+    "d3-selection": "^3.0.0",
+    "d3-zoom": "^3.0.1",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "^3.1.1",
+    "@types/d3-selection": "^3.0.11",
+    "@types/d3-transition": "^3.0.9",
+    "@types/d3-zoom": "^3.0.9",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

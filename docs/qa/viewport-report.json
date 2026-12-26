@@ -1,0 +1,821 @@
+[
+  {
+    "name": "desktop-1920",
+    "vw": 1920,
+    "vh": 1080,
+    "scrollWidth": 1920,
+    "scrollHeight": 1080,
+    "bodyScrollWidth": 1920,
+    "hero": 0,
+    "cards": 0,
+    "topbar": {
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 72,
+      "right": 1920,
+      "bottom": 72
+    },
+    "workspace": {
+      "x": 0,
+      "y": 72,
+      "w": 1920,
+      "h": 1008,
+      "right": 1920,
+      "bottom": 1080
+    },
+    "mapShell": {
+      "x": 0,
+      "y": 72,
+      "w": 1920,
+      "h": 1008,
+      "right": 1920,
+      "bottom": 1080
+    },
+    "mapPanel": {
+      "x": 16,
+      "y": 84,
+      "w": 1888,
+      "h": 980,
+      "right": 1904,
+      "bottom": 1064
+    },
+    "hud": {
+      "x": 44,
+      "y": 110,
+      "w": 293,
+      "h": 119,
+      "right": 337,
+      "bottom": 229
+    },
+    "controls": {
+      "x": 1834,
+      "y": 108,
+      "w": 46,
+      "h": 125,
+      "right": 1880,
+      "bottom": 233
+    },
+    "legend": {
+      "x": 40,
+      "y": 894,
+      "w": 126,
+      "h": 148,
+      "right": 166,
+      "bottom": 1042
+    },
+    "inset": {
+      "x": 1724,
+      "y": 894,
+      "w": 156,
+      "h": 108,
+      "right": 1880,
+      "bottom": 1002
+    },
+    "meta": {
+      "x": 1742,
+      "y": 1016,
+      "w": 136,
+      "h": 28,
+      "right": 1878,
+      "bottom": 1044
+    },
+    "works": 2,
+    "h1Font": "28px",
+    "popover": {
+      "x": 1492,
+      "y": 67.5,
+      "width": 404,
+      "height": 434.75
+    },
+    "errors": []
+  },
+  {
+    "name": "desktop-1440",
+    "vw": 1440,
+    "vh": 900,
+    "scrollWidth": 1440,
+    "scrollHeight": 900,
+    "bodyScrollWidth": 1440,
+    "hero": 0,
+    "cards": 0,
+    "topbar": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 72,
+      "right": 1440,
+      "bottom": 72
+    },
+    "workspace": {
+      "x": 0,
+      "y": 72,
+      "w": 1440,
+      "h": 828,
+      "right": 1440,
+      "bottom": 900
+    },
+    "mapShell": {
+      "x": 0,
+      "y": 72,
+      "w": 1440,
+      "h": 828,
+      "right": 1440,
+      "bottom": 900
+    },
+    "mapPanel": {
+      "x": 16,
+      "y": 84,
+      "w": 1408,
+      "h": 800,
+      "right": 1424,
+      "bottom": 884
+    },
+    "hud": {
+      "x": 44,
+      "y": 110,
+      "w": 293,
+      "h": 119,
+      "right": 337,
+      "bottom": 229
+    },
+    "controls": {
+      "x": 1354,
+      "y": 108,
+      "w": 46,
+      "h": 125,
+      "right": 1400,
+      "bottom": 233
+    },
+    "legend": {
+      "x": 40,
+      "y": 714,
+      "w": 126,
+      "h": 148,
+      "right": 166,
+      "bottom": 862
+    },
+    "inset": {
+      "x": 1244,
+      "y": 714,
+      "w": 156,
+      "h": 108,
+      "right": 1400,
+      "bottom": 822
+    },
+    "meta": {
+      "x": 1262,
+      "y": 836,
+      "w": 136,
+      "h": 28,
+      "right": 1398,
+      "bottom": 864
+    },
+    "works": 2,
+    "h1Font": "28px",
+    "popover": {
+      "x": 1012,
+      "y": 67.5,
+      "width": 404,
+      "height": 434.75
+    },
+    "errors": []
+  },
+  {
+    "name": "desktop-1366",
+    "vw": 1366,
+    "vh": 768,
+    "scrollWidth": 1366,
+    "scrollHeight": 768,
+    "bodyScrollWidth": 1366,
+    "hero": 0,
+    "cards": 0,
+    "topbar": {
+      "x": 0,
+      "y": 0,
+      "w": 1366,
+      "h": 72,
+      "right": 1366,
+      "bottom": 72
+    },
+    "workspace": {
+      "x": 0,
+      "y": 72,
+      "w": 1366,
+      "h": 696,
+      "right": 1366,
+      "bottom": 768
+    },
+    "mapShell": {
+      "x": 0,
+      "y": 72,
+      "w": 1366,
+      "h": 696,
+      "right": 1366,
+      "bottom": 768
+    },
+    "mapPanel": {
+      "x": 16,
+      "y": 84,
+      "w": 1334,
+      "h": 668,
+      "right": 1350,
+      "bottom": 752
+    },
+    "hud": {
+      "x": 44,
+      "y": 110,
+      "w": 293,
+      "h": 119,
+      "right": 337,
+      "bottom": 229
+    },
+    "controls": {
+      "x": 1280,
+      "y": 108,
+      "w": 46,
+      "h": 125,
+      "right": 1326,
+      "bottom": 233
+    },
+    "legend": {
+      "x": 40,
+      "y": 582,
+      "w": 126,
+      "h": 148,
+      "right": 166,
+      "bottom": 730
+    },
+    "inset": {
+      "x": 1170,
+      "y": 582,
+      "w": 156,
+      "h": 108,
+      "right": 1326,
+      "bottom": 690
+    },
+    "meta": {
+      "x": 1188,
+      "y": 704,
+      "w": 136,
+      "h": 28,
+      "right": 1324,
+      "bottom": 732
+    },
+    "works": 2,
+    "h1Font": "28px",
+    "popover": {
+      "x": 938,
+      "y": 67.5,
+      "width": 404,
+      "height": 434.75
+    },
+    "errors": []
+  },
+  {
+    "name": "desktop-1280",
+    "vw": 1280,
+    "vh": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "bodyScrollWidth": 1280,
+    "hero": 0,
+    "cards": 0,
+    "topbar": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 72,
+      "right": 1280,
+      "bottom": 72
+    },
+    "workspace": {
+      "x": 0,
+      "y": 72,
+      "w": 1280,
+      "h": 648,
+      "right": 1280,
+      "bottom": 720
+    },
+    "mapShell": {
+      "x": 0,
+      "y": 72,
+      "w": 1280,
+      "h": 648,
+      "right": 1280,
+      "bottom": 720
+    },
+    "mapPanel": {
+      "x": 16,
+      "y": 84,
+      "w": 1248,
+      "h": 620,
+      "right": 1264,
+      "bottom": 704
+    },
+    "hud": {
+      "x": 44,
+      "y": 110,
+      "w": 293,
+      "h": 119,
+      "right": 337,
+      "bottom": 229
+    },
+    "controls": {
+      "x": 1194,
+      "y": 108,
+      "w": 46,
+      "h": 125,
+      "right": 1240,
+      "bottom": 233
+    },
+    "legend": {
+      "x": 40,
+      "y": 534,
+      "w": 126,
+      "h": 148,
+      "right": 166,
+      "bottom": 682
+    },
+    "inset": {
+      "x": 1084,
+      "y": 534,
+      "w": 156,
+      "h": 108,
+      "right": 1240,
+      "bottom": 642
+    },
+    "meta": {
+      "x": 1102,
+      "y": 656,
+      "w": 136,
+      "h": 28,
+      "right": 1238,
+      "bottom": 684
+    },
+    "works": 2,
+    "h1Font": "28px",
+    "popover": {
+      "x": 852,
+      "y": 67.5,
+      "width": 404,
+      "height": 434.75
+    },
+    "errors": []
+  },
+  {
+    "name": "desktop-1024",
+    "vw": 1024,
+    "vh": 768,
+    "scrollWidth": 1024,
+    "scrollHeight": 768,
+    "bodyScrollWidth": 1024,
+    "hero": 0,
+    "cards": 0,
+    "topbar": {
+      "x": 0,
+      "y": 0,
+      "w": 1024,
+      "h": 72,
+      "right": 1024,
+      "bottom": 72
+    },
+    "workspace": {
+      "x": 0,
+      "y": 72,
+      "w": 1024,
+      "h": 696,
+      "right": 1024,
+      "bottom": 768
+    },
+    "mapShell": {
+      "x": 0,
+      "y": 72,
+      "w": 1024,
+      "h": 696,
+      "right": 1024,
+      "bottom": 768
+    },
+    "mapPanel": {
+      "x": 16,
+      "y": 84,
+      "w": 992,
+      "h": 668,
+      "right": 1008,
+      "bottom": 752
+    },
+    "hud": {
+      "x": 44,
+      "y": 110,
+      "w": 293,
+      "h": 119,
+      "right": 337,
+      "bottom": 229
+    },
+    "controls": {
+      "x": 946,
+      "y": 102,
+      "w": 46,
+      "h": 125,
+      "right": 992,
+      "bottom": 227
+    },
+    "legend": {
+      "x": 32,
+      "y": 705,
+      "w": 92,
+      "h": 31,
+      "right": 124,
+      "bottom": 736
+    },
+    "inset": {
+      "x": 836,
+      "y": 592,
+      "w": 156,
+      "h": 108,
+      "right": 992,
+      "bottom": 700
+    },
+    "meta": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+    },
+    "works": 2,
+    "h1Font": "28px",
+    "popover": {
+      "x": 596,
+      "y": 67.5,
+      "width": 404,
+      "height": 434.75
+    },
+    "errors": []
+  },
+  {
+    "name": "tablet-768",
+    "vw": 768,
+    "vh": 1024,
+    "scrollWidth": 768,
+    "scrollHeight": 1024,
+    "bodyScrollWidth": 768,
+    "hero": 0,
+    "cards": 0,
+    "topbar": {
+      "x": 0,
+      "y": 0,
+      "w": 768,
+      "h": 60,
+      "right": 768,
+      "bottom": 60
+    },
+    "workspace": {
+      "x": 0,
+      "y": 60,
+      "w": 768,
+      "h": 964,
+      "right": 768,
+      "bottom": 1024
+    },
+    "mapShell": {
+      "x": 0,
+      "y": 60,
+      "w": 768,
+      "h": 964,
+      "right": 768,
+      "bottom": 1024
+    },
+    "mapPanel": {
+      "x": 10,
+      "y": 70,
+      "w": 748,
+      "h": 942,
+      "right": 758,
+      "bottom": 1012
+    },
+    "hud": {
+      "x": 24,
+      "y": 84,
+      "w": 157,
+      "h": 90,
+      "right": 181,
+      "bottom": 174
+    },
+    "controls": {
+      "x": 706,
+      "y": 82,
+      "w": 40,
+      "h": 111,
+      "right": 746,
+      "bottom": 193
+    },
+    "legend": {
+      "x": 22,
+      "y": 970,
+      "w": 84,
+      "h": 29,
+      "right": 106,
+      "bottom": 999
+    },
+    "inset": {
+      "x": 641,
+      "y": 921,
+      "w": 105,
+      "h": 79,
+      "right": 746,
+      "bottom": 1000
+    },
+    "meta": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+    },
+    "works": 2,
+    "h1Font": "18px",
+    "popover": {
+      "x": 348,
+      "y": 60.5,
+      "width": 404,
+      "height": 434.75
+    },
+    "errors": []
+  },
+  {
+    "name": "mobile-390",
+    "vw": 390,
+    "vh": 844,
+    "scrollWidth": 390,
+    "scrollHeight": 844,
+    "bodyScrollWidth": 390,
+    "hero": 0,
+    "cards": 0,
+    "topbar": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 60,
+      "right": 390,
+      "bottom": 60
+    },
+    "workspace": {
+      "x": 0,
+      "y": 60,
+      "w": 390,
+      "h": 784,
+      "right": 390,
+      "bottom": 844
+    },
+    "mapShell": {
+      "x": 0,
+      "y": 60,
+      "w": 390,
+      "h": 784,
+      "right": 390,
+      "bottom": 844
+    },
+    "mapPanel": {
+      "x": 10,
+      "y": 70,
+      "w": 370,
+      "h": 762,
+      "right": 380,
+      "bottom": 832
+    },
+    "hud": {
+      "x": 24,
+      "y": 84,
+      "w": 157,
+      "h": 89,
+      "right": 181,
+      "bottom": 173
+    },
+    "controls": {
+      "x": 328,
+      "y": 82,
+      "w": 40,
+      "h": 111,
+      "right": 368,
+      "bottom": 193
+    },
+    "legend": {
+      "x": 22,
+      "y": 790,
+      "w": 84,
+      "h": 29,
+      "right": 106,
+      "bottom": 819
+    },
+    "inset": {
+      "x": 263,
+      "y": 741,
+      "w": 105,
+      "h": 79,
+      "right": 368,
+      "bottom": 820
+    },
+    "meta": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+    },
+    "works": 2,
+    "h1Font": "17px",
+    "popover": {
+      "x": 8,
+      "y": 60.5,
+      "width": 366,
+      "height": 420.046875
+    },
+    "errors": []
+  },
+  {
+    "name": "mobile-360",
+    "vw": 360,
+    "vh": 800,
+    "scrollWidth": 360,
+    "scrollHeight": 800,
+    "bodyScrollWidth": 360,
+    "hero": 0,
+    "cards": 0,
+    "topbar": {
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 60,
+      "right": 360,
+      "bottom": 60
+    },
+    "workspace": {
+      "x": 0,
+      "y": 60,
+      "w": 360,
+      "h": 740,
+      "right": 360,
+      "bottom": 800
+    },
+    "mapShell": {
+      "x": 0,
+      "y": 60,
+      "w": 360,
+      "h": 740,
+      "right": 360,
+      "bottom": 800
+    },
+    "mapPanel": {
+      "x": 10,
+      "y": 70,
+      "w": 340,
+      "h": 718,
+      "right": 350,
+      "bottom": 788
+    },
+    "hud": {
+      "x": 24,
+      "y": 84,
+      "w": 157,
+      "h": 89,
+      "right": 181,
+      "bottom": 173
+    },
+    "controls": {
+      "x": 298,
+      "y": 82,
+      "w": 40,
+      "h": 111,
+      "right": 338,
+      "bottom": 193
+    },
+    "legend": {
+      "x": 22,
+      "y": 746,
+      "w": 84,
+      "h": 29,
+      "right": 106,
+      "bottom": 775
+    },
+    "inset": {
+      "x": 233,
+      "y": 697,
+      "w": 105,
+      "h": 79,
+      "right": 338,
+      "bottom": 776
+    },
+    "meta": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+    },
+    "works": 2,
+    "h1Font": "17px",
+    "popover": {
+      "x": 8,
+      "y": 60.5,
+      "width": 336,
+      "height": 420.046875
+    },
+    "errors": []
+  },
+  {
+    "name": "mobile-320",
+    "vw": 320,
+    "vh": 700,
+    "scrollWidth": 320,
+    "scrollHeight": 700,
+    "bodyScrollWidth": 320,
+    "hero": 0,
+    "cards": 0,
+    "topbar": {
+      "x": 0,
+      "y": 0,
+      "w": 320,
+      "h": 60,
+      "right": 320,
+      "bottom": 60
+    },
+    "workspace": {
+      "x": 0,
+      "y": 60,
+      "w": 320,
+      "h": 640,
+      "right": 320,
+      "bottom": 700
+    },
+    "mapShell": {
+      "x": 0,
+      "y": 60,
+      "w": 320,
+      "h": 640,
+      "right": 320,
+      "bottom": 700
+    },
+    "mapPanel": {
+      "x": 10,
+      "y": 70,
+      "w": 300,
+      "h": 618,
+      "right": 310,
+      "bottom": 688
+    },
+    "hud": {
+      "x": 24,
+      "y": 84,
+      "w": 157,
+      "h": 89,
+      "right": 181,
+      "bottom": 173
+    },
+    "controls": {
+      "x": 258,
+      "y": 82,
+      "w": 40,
+      "h": 111,
+      "right": 298,
+      "bottom": 193
+    },
+    "legend": {
+      "x": 22,
+      "y": 646,
+      "w": 84,
+      "h": 29,
+      "right": 106,
+      "bottom": 675
+    },
+    "inset": {
+      "x": 193,
+      "y": 597,
+      "w": 105,
+      "h": 79,
+      "right": 298,
+      "bottom": 676
+    },
+    "meta": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+    },
+    "works": 2,
+    "h1Font": "17px",
+    "popover": {
+      "x": 8,
+      "y": 60.5,
+      "width": 296,
+      "height": 456.4375
+    },
+    "errors": []
+  }
+]

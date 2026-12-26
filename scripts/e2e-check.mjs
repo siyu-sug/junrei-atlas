@@ -1,0 +1,465 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const BASE = process.env.SITE_URL || 'http://127.0.0.1:4173/';
+const OUT = 'artifacts';
+const EDGE =
+  process.env.EDGE_PATH ||
+  [
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+  ].find((candidate) => fs.existsSync(candidate));
+if (!EDGE) throw new Error('未找到浏览器，请用 EDGE_PATH 指定 Chrome / Edge 的路径。');
+fs.mkdirSync(OUT, { recursive: true });
+
+const browser = await chromium.launch({ executablePath: EDGE, headless: true });
+const summary = { desktop: {}, mobile: {}, consoleErrors: [] };
+
+async function preparePage(context) {
+  const page = await context.newPage();
+  page.on('console', (message) => {
+    if (message.type() === 'error') summary.consoleErrors.push(message.text());
+  });
+  page.on('pageerror', (error) => summary.consoleErrors.push(`pageerror: ${error.message}`));
+  return page;
+}
+
+async function ready(page) {
+  await page.waitForSelector('.map-prefecture', { timeout: 30000 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(700);
+}
+
+async function shot(page, name) {
+  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: false });
+}
+
+async function mapState(page) {
+  return page.evaluate(() => {
+    const markers = [...document.querySelectorAll('.map-marker')];
+    const clusters = [...document.querySelectorAll('.map-cluster')];
+    const counts = clusters.map((node) => Number(node.querySelector('.cluster__count')?.textContent ?? 0));
+    return {
+      markers: markers.length,
+      clusters: clusters.length,
+      nodeCount: markers.length + clusters.length,
+      represented: markers.length + counts.reduce((sum, count) => sum + count, 0),
+      selected: document.querySelectorAll('.map-marker.is-selected').length,
+      transform: document.querySelector('.map-viewport')?.getAttribute('transform') ?? '',
+      countText: document.querySelector('.map-count')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      workKey: [...document.querySelectorAll('.map-work-key__item')].map((node) => node.textContent?.trim() ?? ''),
+      empty: Boolean(document.querySelector('.map-empty')),
+    };
+  });
+}
+
+async function waitForPlaces(page, expected) {
+  await page.waitForFunction(
+    (count) => document.querySelector('.map-count strong')?.textContent === String(count),
+    expected,
+    { timeout: 6000 },
+  );
+}
+
+function zoomFromTransform(transform) {
+  return Number(transform.match(/scale\(([\d.]+)\)/)?.[1] ?? 0);
+}
+
+// ───────────────────────── 桌面端 1440 × 900 ─────────────────────────
+{
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 1,
+    locale: 'zh-CN',
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  const page = await preparePage(context);
+  const response = await page.goto(BASE, { waitUntil: 'networkidle' });
+  assert.equal(response?.status(), 200);
+  await ready(page);
+  await shot(page, 'desktop-home-1440');
+
+  // 全宽地图布局：没有左侧标题 / 地点列表
+  const layout = await page.evaluate(() => {
+    const map = document.querySelector('.map-panel')?.getBoundingClientRect();
+    const topbar = document.querySelector('.topbar')?.getBoundingClientRect();
+    return {
+      hero: document.querySelectorAll('.hero').length,
+      cards: document.querySelectorAll('.place-card').length,
+      map: map ? { x: Math.round(map.x), y: Math.round(map.y), w: Math.round(map.width), h: Math.round(map.height) } : null,
+      topbarH: topbar ? Math.round(topbar.height) : 0,
+      sw: document.documentElement.scrollWidth,
+      iw: window.innerWidth,
+      sh: document.documentElement.scrollHeight,
+      ih: window.innerHeight,
+    };
+  });
+  assert.equal(layout.hero, 0, 'left hero column should be removed');
+  assert.equal(layout.cards, 0, 'left place list should be removed');
+  assert.ok(layout.map && layout.map.x === 16 && layout.map.y === 84 && layout.map.w === 1408 && layout.map.h === 800, JSON.stringify(layout.map));
+  assert.equal(layout.topbarH, 72);
+  assert.equal(layout.sw, layout.iw);
+  assert.equal(layout.sh, layout.ih);
+  summary.desktop.layout = layout;
+
+  // 初始数据与作品颜色
+  const initial = await mapState(page);
+  assert.equal(initial.represented, 82);
+  assert.equal(initial.selected, 0);
+  assert.deepEqual(initial.workKey, ['龙族', '名侦探柯南']);
+  assert.ok(initial.countText.includes('82') && initial.countText.includes('2 部作品'));
+  assert.match(initial.transform, /^translate\(0,0\) scale\(1\)$/);
+  const colors = await page.evaluate(() => ({
+    otaru: getComputedStyle(document.querySelector('.map-marker[aria-label^="小樽运河"] .marker__ring')).stroke,
+    hachijo: getComputedStyle(document.querySelector('.map-marker[aria-label^="八丈岛"] .marker__ring')).fill,
+    cluster: getComputedStyle(document.querySelector('.cluster__body')).fill,
+    legend: getComputedStyle(document.querySelector('.map-legend .legend-glyph--real .legend-glyph__ring')).fill,
+  }));
+  assert.equal(colors.otaru, 'rgb(179, 58, 48)', 'Dragon Raja prototype marker should use its red work color as stroke');
+  assert.equal(colors.hachijo, 'rgb(39, 93, 138)', 'Conan marker should use its blue work color');
+  assert.equal(colors.cluster, 'rgb(32, 61, 56)', 'mixed-work clusters should be neutral ink');
+  summary.desktop.initial = initial;
+  summary.desktop.initialColors = colors;
+
+  // 作品筛选：两部作品、单选、全清、全选与恢复
+  await page.locator('.filter-trigger').click();
+  await page.waitForSelector('.filter-popover');
+  await page.waitForTimeout(320);
+  assert.equal(await page.locator('.filter-work').count(), 2);
+  assert.equal(await page.locator('.filter-work input').evaluateAll((items) => items.every((item) => item.checked)), true);
+  assert.deepEqual(await page.locator('.filter-work__count strong').allTextContents(), ['45', '40']);
+  const popoverBox = await page.locator('.filter-popover').boundingBox();
+  assert.ok(popoverBox && popoverBox.x >= 0 && popoverBox.x + popoverBox.width <= 1440 && popoverBox.y >= 0 && popoverBox.y + popoverBox.height <= 900);
+  await shot(page, 'desktop-filter-both');
+
+  // 仅柯南
+  await page.locator('.filter-work').nth(0).click();
+  await waitForPlaces(page, 40);
+  await page.waitForTimeout(320);
+  let state = await mapState(page);
+  assert.equal(state.represented, 40);
+  assert.deepEqual(state.workKey, ['名侦探柯南']);
+  assert.ok(state.countText.includes('1 部作品'));
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
+  const conanColors = await page.evaluate(() => ({
+    cluster: getComputedStyle(document.querySelector('.cluster__body')).fill,
+    marker: getComputedStyle(document.querySelector('.map-marker .marker__ring')).fill,
+    markerStroke: getComputedStyle(document.querySelector('.map-marker .marker__ring')).stroke,
+  }));
+  assert.equal(conanColors.cluster, 'rgb(39, 93, 138)', 'Conan-only clusters should turn blue');
+  await shot(page, 'desktop-filter-conan-only');
+  summary.desktop.conanOnly = { state, colors: conanColors };
+
+  // 再加回龙族 → 82
+  await page.locator('.filter-work').nth(0).click();
+  await waitForPlaces(page, 82);
+  // 取消柯南 → 仅龙族 45
+  await page.locator('.filter-work').nth(1).click();
+  await waitForPlaces(page, 45);
+  await page.waitForTimeout(320);
+  state = await mapState(page);
+  assert.equal(state.represented, 45);
+  assert.deepEqual(state.workKey, ['龙族']);
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'dragon-raja');
+  assert.equal(
+    await page.evaluate(() => getComputedStyle(document.querySelector('.cluster__body')).fill),
+    'rgb(179, 58, 48)',
+    'Dragon-Raja-only clusters should turn red',
+  );
+  await shot(page, 'desktop-filter-dragon-only');
+
+  // 清空 → 空地图；全选恢复；Esc 把焦点还给筛选按钮
+  await page.locator('.filter-popover__bulk-actions button', { hasText: '清空' }).click();
+  await page.waitForSelector('.map-empty');
+  state = await mapState(page);
+  assert.equal(state.represented, 0);
+  assert.deepEqual(state.workKey, []);
+  assert.equal(state.empty, true);
+  assert.ok(state.countText.includes('0 个地点'));
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'none');
+  assert.ok((await page.locator('.map-empty').innerText()).includes('请先在右上角选择'));
+  await shot(page, 'desktop-filter-empty');
+  await page.locator('.filter-popover__bulk-actions button', { hasText: '全选' }).click();
+  await waitForPlaces(page, 82);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.filter-popover', { state: 'detached' });
+  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('filter-trigger')), true);
+
+  // 聚合点放大，再点击一个真实图钉打开详情
+  const beforeCluster = await mapState(page);
+  const biggestClusterLabel = await page.locator('.map-cluster').evaluateAll((nodes) =>
+    nodes
+      .map((node) => ({ label: node.getAttribute('aria-label') ?? '', count: Number(node.querySelector('.cluster__count')?.textContent ?? 0) }))
+      .sort((a, b) => b.count - a.count)[0].label,
+  );
+  await page.locator(`.map-cluster[aria-label="${biggestClusterLabel}"]`).click();
+  await page.waitForTimeout(900);
+  const afterCluster = await mapState(page);
+  assert.ok(zoomFromTransform(afterCluster.transform) > 1);
+  assert.ok(afterCluster.nodeCount > beforeCluster.nodeCount, 'cluster click should reveal more nodes');
+  await shot(page, 'desktop-cluster-zoomed');
+
+  const firstMarker = page.locator('.map-marker').first();
+  const firstMarkerLabel = (await firstMarker.getAttribute('aria-label')) ?? '';
+  await firstMarker.locator('.marker__ring').click();
+  await page.waitForSelector('.detail-drawer .detail');
+  await page.waitForTimeout(900);
+  const openedTitle = await page.locator('.detail__title').innerText();
+  assert.ok(openedTitle.length > 0);
+  const drawerBox = await page.locator('.detail-drawer').boundingBox();
+  assert.ok(
+    drawerBox && Math.round(drawerBox.x) === 956 && Math.round(drawerBox.width) === 468 && Math.round(drawerBox.y) === 84,
+    `drawer box: ${JSON.stringify(drawerBox)}`,
+  );
+  const selectedBox = await page.locator('.map-marker.is-selected').boundingBox();
+  assert.ok(selectedBox && selectedBox.x + selectedBox.width < drawerBox.x - 40, 'selected marker should sit in the left, non-covered map area');
+  assert.equal(await page.locator('.detail__back').innerText(), '返回地图');
+  assert.ok((await page.locator('.photo-slot--empty').count()) === 1);
+  await shot(page, 'desktop-detail-open');
+  await page.locator('.detail__locate').click();
+  await page.waitForTimeout(900);
+  assert.equal(await page.locator('.detail-drawer').count(), 1, 'desktop locate should keep the detail open');
+  const selectedAfterLocate = await page.locator('.map-marker.is-selected').boundingBox();
+  const drawerAfterLocate = await page.locator('.detail-drawer').boundingBox();
+  assert.ok(selectedAfterLocate && drawerAfterLocate && selectedAfterLocate.x + selectedAfterLocate.width < drawerAfterLocate.x - 40);
+  await page.locator('.detail__back').click();
+  await page.waitForSelector('.detail-drawer', { state: 'detached' });
+  await page.waitForTimeout(300);
+  assert.equal((await mapState(page)).selected, 0);
+  assert.equal(new URL(page.url()).searchParams.has('place'), false);
+  summary.desktop.clusterAndMarker = { beforeCluster, afterCluster, clickedMarker: firstMarkerLabel, openedTitle };
+
+  // 共享地点：东京塔 → 两段故事、两套现实辨析、一枚混色图钉
+  await page.goto(`${BASE}?place=tokyotower`, { waitUntil: 'networkidle' });
+  await ready(page);
+  await page.waitForSelector('.detail-drawer .detail');
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator('.detail__title').innerText(), '东京塔');
+  assert.equal(await page.locator('.appearance').count(), 2);
+  assert.ok((await page.locator('.dedupe-note').innerText()).includes('2 段故事'));
+  assert.equal(await page.locator('.reality-card').count(), 2);
+  const sharedWorkNames = await page.locator('.appearance__work-name').allTextContents();
+  assert.ok(sharedWorkNames[0].includes('龙族') && sharedWorkNames[1].includes('名侦探柯南'));
+  assert.notEqual(await page.locator('.appearance .reality-card p').nth(0).innerText(), await page.locator('.appearance .reality-card p').nth(1).innerText());
+  const sharedColor = await page.locator('.map-marker.is-selected .marker__ring').evaluate((el) => getComputedStyle(el).fill);
+  assert.notEqual(sharedColor, 'rgb(179, 58, 48)');
+  assert.notEqual(sharedColor, 'rgb(39, 93, 138)');
+  const sharedDrawer = await page.locator('.detail-drawer').boundingBox();
+  const sharedMarker = await page.locator('.map-marker.is-selected').boundingBox();
+  assert.ok(sharedMarker && sharedDrawer && sharedMarker.x + sharedMarker.width < sharedDrawer.x - 40);
+  await shot(page, 'desktop-shared-tokyotower');
+  summary.desktop.shared = { sharedColor, sharedDrawer: { x: sharedDrawer?.x, width: sharedDrawer?.width } };
+
+  // 分享链接
+  await page.locator('.icon-button[aria-label="复制这个地点的链接"]').click();
+  await page.waitForSelector('.toast');
+  const copiedLink = await page.evaluate(() => navigator.clipboard.readText());
+  assert.ok(copiedLink.includes('place=tokyotower'), copiedLink);
+  assert.ok(!copiedLink.includes('q='));
+
+  // 共享地点详情打开时只取消《龙族》：柯南场景留下，图钉变成柯南蓝
+  await page.locator('.filter-trigger').click();
+  await page.waitForSelector('.filter-popover');
+  await page.waitForTimeout(280);
+  await page.locator('.filter-work').nth(0).click();
+  await page.waitForFunction(() => document.querySelectorAll('.appearance').length === 1, undefined, { timeout: 5000 });
+  assert.equal(await page.locator('.detail__title').innerText(), '东京塔');
+  assert.equal(await page.locator('.dedupe-note').count(), 0);
+  assert.ok((await page.locator('.appearance__work-name').innerText()).includes('名侦探柯南'));
+  assert.ok(!(await page.locator('.appearance__work-name').innerText()).includes('龙族'));
+  const conanTowerColor = await page.locator('.map-marker.is-selected .marker__ring').evaluate((el) => getComputedStyle(el).fill);
+  assert.equal(conanTowerColor, 'rgb(39, 93, 138)');
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
+  await shot(page, 'desktop-shared-conan-only');
+  // 再取消柯南：全部清空，详情与选中状态一起收起
+  await page.locator('.filter-work').nth(1).click();
+  await page.waitForSelector('.map-empty');
+  await page.waitForFunction(() => !document.querySelector('.detail-drawer'), undefined, { timeout: 5000 });
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'none');
+  assert.equal(new URL(page.url()).searchParams.has('place'), false);
+  await page.locator('.filter-popover__bulk-actions button', { hasText: '全选' }).click();
+  await waitForPlaces(page, 82);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.filter-popover', { state: 'detached' });
+
+  // 关于弹层：随数据更新、焦点与 Esc
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await ready(page);
+  await page.locator('.about-trigger').click();
+  await page.waitForSelector('.about-dialog');
+  await page.waitForTimeout(350);
+  const aboutText = (await page.locator('.about-dialog').innerText()).replace(/\s+/g, ' ');
+  assert.ok(aboutText.includes('龙族') && aboutText.includes('名侦探柯南'));
+  assert.ok(aboutText.includes('82 处故事地点'));
+  assert.ok(aboutText.includes('当前有 3 处现实地点'));
+  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('about-dialog__close')), true);
+  await shot(page, 'desktop-about');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.about-dialog', { state: 'detached' });
+  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('about-trigger')), true);
+  await context.close();
+}
+
+// ───────────────────────── 键盘、滚轮与拖拽 ─────────────────────────
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'zh-CN' });
+  const page = await preparePage(context);
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await ready(page);
+
+  await page.locator('.map-marker[aria-label^="小樽运河"]').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.detail-drawer .detail');
+  assert.equal(await page.locator('.detail__title').innerText(), '小樽运河');
+  await page.locator('.detail__back').click();
+  await page.waitForSelector('.detail-drawer', { state: 'detached' });
+  await page.waitForTimeout(900);
+  await page.locator('.map-control').last().click();
+  await page.waitForTimeout(800);
+
+  const mapBox = await page.locator('.map-panel').boundingBox();
+  assert.ok(mapBox);
+  const initial = await mapState(page);
+  assert.match(initial.transform, /^translate\(0,0\) scale\(1\)$/);
+  await page.mouse.move(mapBox.x + mapBox.width * 0.5, mapBox.y + mapBox.height * 0.55);
+  await page.mouse.wheel(0, -520);
+  await page.waitForTimeout(450);
+  const afterWheel = await mapState(page);
+  assert.ok(zoomFromTransform(afterWheel.transform) > 1, 'wheel should zoom the map');
+  await page.mouse.move(mapBox.x + mapBox.width * 0.5, mapBox.y + mapBox.height * 0.6);
+  await page.mouse.down();
+  await page.mouse.move(mapBox.x + mapBox.width * 0.42, mapBox.y + mapBox.height * 0.54, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const afterDrag = await mapState(page);
+  assert.notEqual(afterDrag.transform, afterWheel.transform, 'drag should pan the map');
+  summary.desktop.wheelDrag = { initial: initial.transform, afterWheel: afterWheel.transform, afterDrag: afterDrag.transform };
+  await context.close();
+}
+
+// ───────────────────────── 手机端 390 × 844 ─────────────────────────
+{
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    locale: 'zh-CN',
+  });
+  const page = await preparePage(context);
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await ready(page);
+  await shot(page, 'mobile-map-390');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  const mapBox = await page.locator('.map-panel').boundingBox();
+  assert.ok(mapBox && Math.round(mapBox.x) === 10 && Math.round(mapBox.y) === 70 && Math.round(mapBox.width) === 370);
+  assert.equal(await page.locator('.hero').count(), 0);
+  assert.equal(await page.locator('.place-card').count(), 0);
+  assert.equal((await mapState(page)).represented, 82);
+  summary.mobile.mapBox = mapBox;
+
+  // 手机作品筛选
+  await page.locator('.filter-trigger').click();
+  await page.waitForSelector('.filter-popover');
+  await page.waitForTimeout(300);
+  const popover = await page.locator('.filter-popover').boundingBox();
+  assert.ok(popover && popover.x >= 0 && popover.x + popover.width <= 390 && popover.y >= 0 && popover.y + popover.height <= 844, JSON.stringify(popover));
+  await shot(page, 'mobile-filter-390');
+  await page.locator('.filter-work').nth(0).click();
+  await waitForPlaces(page, 40);
+  assert.deepEqual((await mapState(page)).workKey, ['名侦探柯南']);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cluster__body')).fill), 'rgb(39, 93, 138)');
+  await shot(page, 'mobile-filter-conan-only');
+  await page.locator('.filter-work').nth(0).click();
+  await waitForPlaces(page, 82);
+  await page.locator('.filter-popover__bulk-actions button', { hasText: '清空' }).click();
+  await page.waitForSelector('.map-empty');
+  await page.locator('.filter-popover__bulk-actions button', { hasText: '全选' }).click();
+  await waitForPlaces(page, 82);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.filter-popover', { state: 'detached' });
+
+  // 点击蓝色单点图钉（八丈岛）打开全屏详情
+  await page.locator('.map-marker[aria-label^="八丈岛"] .marker__ring').click();
+  await page.waitForSelector('.detail-drawer .detail');
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.detail__title').innerText(), '八丈岛');
+  let drawer = await page.locator('.detail-drawer').boundingBox();
+  assert.ok(drawer && Math.round(drawer.x) === 0 && Math.round(drawer.y) === 0 && Math.round(drawer.width) === 390 && Math.round(drawer.height) === 844);
+  assert.equal(await page.locator('.detail-back').count(), 0);
+  assert.equal(await page.locator('.detail__back').innerText(), '返回地图');
+  await shot(page, 'mobile-detail-top-390');
+  const scrollInfo = await page.evaluate(() => {
+    const el = document.querySelector('.detail__scroll');
+    return { scrollHeight: el.scrollHeight, clientHeight: el.clientHeight };
+  });
+  assert.ok(scrollInfo.scrollHeight > scrollInfo.clientHeight * 1.4, JSON.stringify(scrollInfo));
+  await page.evaluate(() => {
+    const el = document.querySelector('.detail__scroll');
+    el.scrollTop = el.scrollHeight;
+  });
+  await page.waitForTimeout(300);
+  const bottomOverflow = await page.evaluate(() => {
+    const el = document.querySelector('.detail__scroll');
+    return el.scrollWidth > el.clientWidth + 1;
+  });
+  assert.equal(bottomOverflow, false);
+  await shot(page, 'mobile-detail-bottom-390');
+
+  // 从详情跳回地图：全屏详情关闭、选中图钉仍在视野内
+  await page.locator('.detail__locate').click();
+  await page.waitForSelector('.detail-drawer', { state: 'detached' });
+  await page.waitForTimeout(900);
+  const afterLocate = await mapState(page);
+  assert.equal(afterLocate.selected, 1);
+  assert.equal(afterLocate.transform.includes('scale(7.8)'), true);
+  const mobileSelected = await page.locator('.map-marker.is-selected').boundingBox();
+  assert.ok(mobileSelected && mobileSelected.x >= 0 && mobileSelected.x + mobileSelected.width <= 390 && mobileSelected.y >= 70 && mobileSelected.y + mobileSelected.height <= 832, JSON.stringify(mobileSelected));
+  assert.equal(await page.locator('.map-marker.is-selected .marker-pill').evaluate((el) => getComputedStyle(el).opacity), '1');
+  await shot(page, 'mobile-map-focused-390');
+  summary.mobile.afterLocate = { state: afterLocate, marker: mobileSelected };
+
+  // 选中图钉还在，再点一下可以重新打开详情；返回后回到地图
+  // 选中图钉带有持续的光晕动画；Playwright 的稳定性判断会一直等待，这里直接按坐标命中。
+  await page.locator('.map-marker.is-selected .marker__ring').click({ force: true });
+  await page.waitForSelector('.detail-drawer .detail');
+  assert.equal(await page.locator('.detail__title').innerText(), '八丈岛');
+  await page.locator('.detail__back').click();
+  await page.waitForSelector('.detail-drawer', { state: 'detached' });
+  await page.waitForTimeout(250);
+  assert.equal((await mapState(page)).selected, 0);
+  assert.equal(new URL(page.url()).searchParams.has('place'), false);
+
+  // 手机直接打开柯南详情（用深链接验证）并截图
+  await page.goto(`${BASE}?place=kiyomizu-dera`, { waitUntil: 'networkidle' });
+  await ready(page);
+  await page.waitForSelector('.detail-drawer .detail');
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.detail__title').innerText(), '清水寺');
+  await shot(page, 'mobile-detail-kiyomizu-390');
+  await page.locator('.detail__back').click();
+  await page.waitForSelector('.detail-drawer', { state: 'detached' });
+
+  // 手机关于弹层
+  await page.locator('.about-trigger').click();
+  await page.waitForSelector('.about-dialog');
+  await page.waitForTimeout(350);
+  const aboutBox = await page.locator('.about-dialog').boundingBox();
+  assert.ok(aboutBox && aboutBox.x >= 0 && aboutBox.x + aboutBox.width <= 390 && aboutBox.y >= 0 && aboutBox.y + aboutBox.height <= 844);
+  assert.equal(await page.evaluate(() => document.querySelector('.about-dialog__scroll').scrollHeight > document.querySelector('.about-dialog__scroll').clientHeight), true);
+  await shot(page, 'mobile-about-390');
+  await page.locator('.about-dialog__done').click();
+  await page.waitForSelector('.about-dialog', { state: 'detached' });
+  await context.close();
+}
+
+await browser.close();
+assert.deepEqual(summary.consoleErrors, [], `browser console errors: ${summary.consoleErrors.join('\n')}`);
+fs.writeFileSync(`${OUT}/e2e-summary.json`, JSON.stringify(summary, null, 2));
+console.log(JSON.stringify(summary, null, 2));
+console.log('E2E CHECKS PASSED');

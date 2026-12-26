@@ -1,0 +1,16 @@
+{
+  "checked": 164,
+  "viewports": [
+    {
+      "name": "desktop-1440x900",
+      "count": 82,
+      "pageErrors": []
+    },
+    {
+      "name": "mobile-390x844",
+      "count": 82,
+      "pageErrors": []
+    }
+  ],
+  "failures": []
+}

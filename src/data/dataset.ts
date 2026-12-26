@@ -1,0 +1,67 @@
+import type { Appearance, Location, Work } from './types';
+import { WORKS } from './works';
+import { LOCATIONS } from './locations';
+import { CONAN_LOCATIONS } from './conanLocations';
+import { DRAGON_RAJA_APPEARANCES } from './scenes/dragonRaja';
+import { CONAN_APPEARANCES } from './scenes/conan';
+
+export interface Dataset {
+  works: Work[];
+  locations: Location[];
+  appearances: Appearance[];
+}
+
+/**
+ * 全站唯一的数据入口。
+ * 新地点在 locations.ts / *Locations.ts 中登记一次，场景只引用 locationId。
+ */
+export const DATASET: Dataset = {
+  works: WORKS,
+  locations: [...LOCATIONS, ...CONAN_LOCATIONS],
+  appearances: [...DRAGON_RAJA_APPEARANCES, ...CONAN_APPEARANCES],
+};
+
+export const SOURCE_NOTES = [
+  {
+    label: '文本依据',
+    detail: '江南《龙族Ⅲ：黑月之潮》上、中、下三册；情节概述与章节名为考据整理，少数短引已标注说话人与章节。',
+  },
+  {
+    label: '《龙族》作者资料',
+    detail: '江南《龙族旅游地图——日本篇》（2017-04-26，搜狐）确认了侯布雄、海萤人工岛、G-Cans 等现实关联。',
+    links: [
+      { label: '搜狐原文', url: 'https://m.sohu.com/a/136619459_661700/' },
+    ],
+  },
+  {
+    label: '《龙族》考据参考',
+    detail: '社区项目 eoncyrus-lab/longzu-map 的逐章核对表与「书里 × 现实」辨析；本站在此基础上重新整理、精简并重写文案。',
+    links: [
+      { label: 'GitHub 项目', url: 'https://github.com/eoncyrus-lab/longzu-map' },
+    ],
+  },
+  {
+    label: '《柯南》作品资料',
+    detail: '青山刚昌《名侦探柯南》原作漫画、读卖电视台 / TMS 的 TV 动画与东宝发行的剧场版。场景按 TV 集数或剧场版标题整理，情节为原创概述；播出集数与译名可能因版本不同。',
+    links: [
+      { label: '读卖电视台官方作品页', url: 'https://www.ytv.co.jp/conan/' },
+    ],
+  },
+  {
+    label: '《柯南》圣地参考',
+    detail: 'にじめん《アニメ『名探偵コナン』に登場した全国の観光地まとめ》（2025-08-20 更新）、Anime!Anime!《劇場版『名探偵コナン』聖地巡礼スポットまとめ》（2025-08-02）与长野县观光机构的柯南取景地专题；具体地点与开放信息以各设施官网为准。',
+    links: [
+      { label: 'にじめん', url: 'https://nijimen.kusuguru.co.jp/topics/429461' },
+      { label: 'Anime!Anime!', url: 'https://www.animatetimes.com/news/details.php?id=1753835695' },
+      { label: 'Go!长野', url: 'https://www.go-nagano.net/zh-hans/trip-idea/conan' },
+    ],
+  },
+  {
+    label: '行政边界',
+    detail: '国土交通省「国土数値情報（行政区域データ）」N03（2026-01-01），经 gty5678/darkeye 整理，CC BY 4.0；本站仅作展示用途。',
+    links: [
+      { label: '数据说明', url: 'https://github.com/gty5678/darkeye/blob/main/resources/maps/README.md' },
+      { label: '国土交通省', url: 'https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html' },
+    ],
+  },
+];

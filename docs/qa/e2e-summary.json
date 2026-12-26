@@ -1,0 +1,134 @@
+{
+  "desktop": {
+    "layout": {
+      "hero": 0,
+      "cards": 0,
+      "map": {
+        "x": 16,
+        "y": 84,
+        "w": 1408,
+        "h": 800
+      },
+      "topbarH": 72,
+      "sw": 1440,
+      "iw": 1440,
+      "sh": 900,
+      "ih": 900
+    },
+    "initial": {
+      "markers": 7,
+      "clusters": 11,
+      "nodeCount": 18,
+      "represented": 82,
+      "selected": 0,
+      "transform": "translate(0,0) scale(1)",
+      "countText": "显示 82 个地点· 2 部作品点击图钉或数字查看",
+      "workKey": [
+        "龙族",
+        "名侦探柯南"
+      ],
+      "empty": false
+    },
+    "initialColors": {
+      "otaru": "rgb(179, 58, 48)",
+      "hachijo": "rgb(39, 93, 138)",
+      "cluster": "rgb(32, 61, 56)",
+      "legend": "rgb(51, 68, 63)"
+    },
+    "conanOnly": {
+      "state": {
+        "markers": 5,
+        "clusters": 10,
+        "nodeCount": 15,
+        "represented": 40,
+        "selected": 0,
+        "transform": "translate(0,0) scale(1)",
+        "countText": "显示 40 个地点· 1 部作品点击图钉或数字查看",
+        "workKey": [
+          "名侦探柯南"
+        ],
+        "empty": false
+      },
+      "colors": {
+        "cluster": "rgb(39, 93, 138)",
+        "marker": "rgb(39, 93, 138)",
+        "markerStroke": "rgb(255, 250, 240)"
+      }
+    },
+    "clusterAndMarker": {
+      "beforeCluster": {
+        "markers": 7,
+        "clusters": 11,
+        "nodeCount": 18,
+        "represented": 82,
+        "selected": 0,
+        "transform": "translate(0,0) scale(1)",
+        "countText": "显示 82 个地点· 2 部作品点击图钉或数字查看",
+        "workKey": [
+          "龙族",
+          "名侦探柯南"
+        ],
+        "empty": false
+      },
+      "afterCluster": {
+        "markers": 13,
+        "clusters": 9,
+        "nodeCount": 22,
+        "represented": 58,
+        "selected": 0,
+        "transform": "translate(-1822.6212274084119,-1382.242253348954) scale(3.2)",
+        "countText": "显示 82 个地点· 2 部作品点击图钉或数字查看",
+        "workKey": [
+          "龙族",
+          "名侦探柯南"
+        ],
+        "empty": false
+      },
+      "clickedMarker": "成田国际机场，实景可访",
+      "openedTitle": "成田国际机场"
+    },
+    "shared": {
+      "sharedColor": "color(srgb 0.427451 0.296078 0.364706)",
+      "sharedDrawer": {
+        "x": 956,
+        "width": 468
+      }
+    },
+    "wheelDrag": {
+      "initial": "translate(0,0) scale(1)",
+      "afterWheel": "translate(-743.5842679317416,-464.74016745733854) scale(2.056227653312133)",
+      "afterDrag": "translate(-856.5842679317416,-512.7401674573385) scale(2.056227653312133)"
+    }
+  },
+  "mobile": {
+    "mapBox": {
+      "x": 10,
+      "y": 70,
+      "width": 370,
+      "height": 762
+    },
+    "afterLocate": {
+      "state": {
+        "markers": 2,
+        "clusters": 1,
+        "nodeCount": 3,
+        "represented": 4,
+        "selected": 1,
+        "transform": "translate(-1633.6452265706343,-3695.733118878791) scale(7.8)",
+        "countText": "显示 82 个地点· 2 部作品点击图钉或数字查看",
+        "workKey": [
+          "龙族",
+          "名侦探柯南"
+        ],
+        "empty": false
+      },
+      "marker": {
+        "x": 161.1543426513672,
+        "y": 417.1543273925781,
+        "width": 114.34565734863281,
+        "height": 67.69134521484375
+      }
+    }
+  },
+  "consoleErrors": []
+}
