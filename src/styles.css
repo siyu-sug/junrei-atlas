@@ -3910,6 +3910,43 @@ img {
   stroke: var(--marker-color, var(--ink));
 }
 
+.map-marker--shared .marker__ring {
+  fill: #fbf4e4;
+  stroke: rgba(44, 67, 60, 0.3);
+  stroke-width: 2px;
+  stroke-dasharray: none;
+}
+
+.map-marker--shared.map-marker--real .marker__ring {
+  fill: #fffaf0;
+  stroke: #fffaf0;
+  stroke-width: 2px;
+}
+
+.map-marker--shared .marker__dot {
+  fill: var(--ink-soft);
+}
+
+.map-marker--shared.map-marker--real .marker__dot {
+  fill: #fffaf0;
+}
+
+.marker__segment {
+  pointer-events: none;
+}
+
+.marker__segment--ring {
+  fill: none;
+  stroke-width: 2.2px;
+  stroke-linecap: butt;
+  transition: stroke-width 0.18s ease;
+}
+
+.map-marker:hover .marker__segment--ring,
+.map-marker.is-selected .marker__segment--ring {
+  stroke-width: 3px;
+}
+
 .map-legend .legend-glyph--real .legend-glyph__ring {
   fill: var(--legend-color, var(--accent));
 }

@@ -168,7 +168,7 @@ export function AboutDialog({ open, catalog, onClose }: AboutDialogProps) {
                     <strong>筛选是自由的。</strong>
                     <p>
                       右上角可以任意勾选作品。地图上的图钉颜色会跟着当前作品变化：单选时使用作品主色，
-                      多选时以混色标出交集。清空作品会得到一张空地图，不会擅自替你选回来。
+                      多选时共享地点以分格色环 / 扇形标出交集。清空作品会得到一张空地图，不会擅自替你选回来。
                     </p>
                   </div>
                 </div>

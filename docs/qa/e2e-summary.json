@@ -32,7 +32,14 @@
     "initialColors": {
       "otaru": "rgb(179, 58, 48)",
       "hachijo": "rgb(39, 93, 138)",
-      "mixed": "color-mix(in srgb, #b33a30 50%, #275d8a 50%)",
+      "towerSegments": [
+        "rgb(179, 58, 48)",
+        "rgb(39, 93, 138)"
+      ],
+      "shibuyaSegments": [
+        "rgb(179, 58, 48)",
+        "rgb(39, 93, 138)"
+      ],
       "legend": "rgb(51, 68, 63)"
     },
     "conanOnly": {
@@ -86,7 +93,10 @@
       "openedTitle": "小樽运河"
     },
     "shared": {
-      "sharedColor": "color(srgb 0.427451 0.296078 0.364706)",
+      "sharedColors": [
+        "rgb(179, 58, 48)",
+        "rgb(39, 93, 138)"
+      ],
       "sharedDrawer": {
         "x": 956,
         "width": 468
@@ -235,10 +245,10 @@
         "empty": false
       },
       "marker": {
-        "x": 167.19398498535156,
-        "y": 417.5,
-        "width": 108.30601501464844,
-        "height": 61.3060302734375
+        "x": 160.83657836914062,
+        "y": 416.8365783691406,
+        "width": 114.66342163085938,
+        "height": 68.32684326171875
       }
     }
   },

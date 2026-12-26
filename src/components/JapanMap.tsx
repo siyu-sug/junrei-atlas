@@ -205,6 +205,39 @@ function estimateTextWidth(label: string, fontSize: number): number {
   return Math.ceil(units * fontSize);
 }
 
+interface MarkerColorSegment {
+  color: string;
+  d: string;
+  slice: boolean;
+}
+
+/**
+ * 共享地点不把两件作品的颜色混成一个颜色，而是把圆分成等宽色格：
+ * 实景点用扇形填满圆心，原型点用等长的彩色圆弧围成一圈。色格之间留白。
+ */
+function buildMarkerColorSegments(colors: string[], category: PlaceCategory): MarkerColorSegment[] {
+  const count = colors.length;
+  const slice = category === 'real';
+  const radius = slice ? 7.6 : 8.5;
+  const span = (Math.PI * 2) / count;
+  const gap = Math.min(0.18, span * 0.14);
+  return colors.map((color, index) => {
+    const start = -Math.PI / 2 + index * span + gap / 2;
+    const end = -Math.PI / 2 + (index + 1) * span - gap / 2;
+    const x1 = (Math.cos(start) * radius).toFixed(2);
+    const y1 = (Math.sin(start) * radius).toFixed(2);
+    const x2 = (Math.cos(end) * radius).toFixed(2);
+    const y2 = (Math.sin(end) * radius).toFixed(2);
+    const largeArc = end - start > Math.PI ? 1 : 0;
+    const arc = `A${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`;
+    return {
+      color,
+      slice,
+      d: slice ? `M0 0 L${x1} ${y1} ${arc} Z` : `M${x1} ${y1} ${arc}`,
+    };
+  });
+}
+
 function getMunicipalityBounds(feature: MunicipalityFeature): [number, number, number, number] {
   let minLng = Number.POSITIVE_INFINITY;
   let minLat = Number.POSITIVE_INFINITY;
@@ -921,16 +954,13 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
                 const autoLabel = autoMarkerLabels.get(location.id);
                 const countLabel = place.appearances.length > 1 ? `，${place.appearances.length} 段故事` : '';
                 const workColors = [...new Set(place.appearances.map((appearance) => appearance.work.color))];
-                const markerColor =
-                  workColors.length === 1
-                    ? workColors[0]
-                    : workColors.length === 2
-                      ? `color-mix(in srgb, ${workColors[0]} 50%, ${workColors[1]} 50%)`
-                      : '#33443f';
+                const shared = workColors.length > 1;
+                const markerColor = shared ? '#33443f' : (workColors[0] ?? '#33443f');
+                const colorSegments = shared ? buildMarkerColorSegments(workColors, location.category) : [];
                 return (
                   <g
                     key={`marker-${location.id}`}
-                    className={`map-node map-marker map-marker--${location.category}${selected ? ' is-selected' : ''}`}
+                    className={`map-node map-marker map-marker--${location.category}${selected ? ' is-selected' : ''}${shared ? ' map-marker--shared' : ''}`}
                     transform={`translate(${screenX},${screenY})`}
                     style={{ '--marker-color': markerColor } as CSSProperties}
                     role="button"
@@ -953,6 +983,19 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
                     <circle className="marker__focus" r="14" />
                     <circle className="marker__shadow" cy="1.7" r="9.6" />
                     <circle className="marker__ring" r="8.5" />
+                    {shared ? (
+                      <g className="marker__segments" aria-hidden="true">
+                        {colorSegments.map((segment, index) => (
+                          <path
+                            key={`${location.id}-${index}`}
+                            d={segment.d}
+                            className={`marker__segment ${segment.slice ? 'marker__segment--slice' : 'marker__segment--ring'}`}
+                            {...(segment.slice ? { fill: segment.color } : { fill: 'none', stroke: segment.color })}
+                            data-work-color={segment.color}
+                          />
+                        ))}
+                      </g>
+                    ) : null}
                     {location.category === 'real' ? <circle className="marker__dot" r="2.3" /> : null}
                     {location.category === 'prototype' ? <circle className="marker__dot" r="3.1" /> : null}
                     {location.category === 'fiction' ? <circle className="marker__dot marker__dot--small" r="1.9" /> : null}

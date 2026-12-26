@@ -127,12 +127,18 @@ async function waitForHome(page, timeout = 5000) {
   const colors = await page.evaluate(() => ({
     otaru: getComputedStyle(document.querySelector('.map-marker[aria-label^="小樽运河"] .marker__ring')).stroke,
     hachijo: getComputedStyle(document.querySelector('.map-marker[aria-label^="八丈岛"] .marker__ring')).fill,
-    mixed: document.querySelector('.map-marker[aria-label^="东京塔"]')?.style.getPropertyValue('--marker-color') ?? '',
+    towerSegments: [...document.querySelectorAll('.map-marker[aria-label^="东京塔"] .marker__segment--slice')].map(
+      (node) => getComputedStyle(node).fill,
+    ),
+    shibuyaSegments: [...document.querySelectorAll('.map-marker[aria-label^="涩谷十字路口"] .marker__segment--ring')].map(
+      (node) => getComputedStyle(node).stroke,
+    ),
     legend: getComputedStyle(document.querySelector('.map-legend .legend-glyph--real .legend-glyph__ring')).fill,
   }));
   assert.equal(colors.otaru, 'rgb(179, 58, 48)', 'Dragon Raja prototype marker should use its red work color as stroke');
   assert.equal(colors.hachijo, 'rgb(39, 93, 138)', 'Conan marker should use its blue work color');
-  assert.ok(colors.mixed.includes('color-mix') && colors.mixed.includes('#b33a30') && colors.mixed.includes('#275d8a'), colors.mixed);
+  assert.deepEqual(colors.towerSegments, ['rgb(179, 58, 48)', 'rgb(39, 93, 138)'], 'shared real pin uses two color slices');
+  assert.deepEqual(colors.shibuyaSegments, ['rgb(179, 58, 48)', 'rgb(39, 93, 138)'], 'shared prototype pin uses two color arcs');
   summary.desktop.initial = initial;
   summary.desktop.initialColors = colors;
 
@@ -250,7 +256,7 @@ async function waitForHome(page, timeout = 5000) {
   assert.equal(new URL(page.url()).searchParams.has('place'), false);
   summary.desktop.zoomAndMarker = { beforeZoom, afterZoom, clickedMarker: firstMarkerLabel, openedTitle };
 
-  // 共享地点：东京塔 → 两段故事、两套现实辨析、一枚混色图钉
+  // 共享地点：东京塔 → 两段故事、两套现实辨析、一枚分格图钉
   await page.goto(`${BASE}?place=tokyotower`, { waitUntil: 'networkidle' });
   await ready(page);
   await page.waitForSelector('.detail-drawer .detail');
@@ -262,14 +268,15 @@ async function waitForHome(page, timeout = 5000) {
   const sharedWorkNames = await page.locator('.appearance__work-name').allTextContents();
   assert.ok(sharedWorkNames[0].includes('龙族') && sharedWorkNames[1].includes('名侦探柯南'));
   assert.notEqual(await page.locator('.appearance .reality-card p').nth(0).innerText(), await page.locator('.appearance .reality-card p').nth(1).innerText());
-  const sharedColor = await page.locator('.map-marker.is-selected .marker__ring').evaluate((el) => getComputedStyle(el).fill);
-  assert.notEqual(sharedColor, 'rgb(179, 58, 48)');
-  assert.notEqual(sharedColor, 'rgb(39, 93, 138)');
+  const sharedColors = await page
+    .locator('.map-marker.is-selected .marker__segment--slice')
+    .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).fill));
+  assert.deepEqual(sharedColors, ['rgb(179, 58, 48)', 'rgb(39, 93, 138)']);
   const sharedDrawer = await page.locator('.detail-drawer').boundingBox();
   const sharedMarker = await page.locator('.map-marker.is-selected').boundingBox();
   assert.ok(sharedMarker && sharedDrawer && sharedMarker.x + sharedMarker.width < sharedDrawer.x - 40);
   await shot(page, 'desktop-shared-tokyotower');
-  summary.desktop.shared = { sharedColor, sharedDrawer: { x: sharedDrawer?.x, width: sharedDrawer?.width } };
+  summary.desktop.shared = { sharedColors, sharedDrawer: { x: sharedDrawer?.x, width: sharedDrawer?.width } };
 
   // 分享链接
   await page.locator('.icon-button[aria-label="复制这个地点的链接"]').click();
