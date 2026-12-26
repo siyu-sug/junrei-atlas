@@ -1793,6 +1793,31 @@ img {
   fill: #efd6ca;
 }
 
+.map-municipalities {
+  pointer-events: none;
+}
+
+.map-municipality {
+  fill: none;
+  stroke: rgba(40, 67, 60, 0.2);
+  stroke-width: 0.65px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-municipality-label {
+  fill: rgba(46, 72, 64, 0.58);
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  paint-order: stroke fill;
+  stroke: rgba(246, 240, 226, 0.9);
+  stroke-width: 2.4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
 .map-region-label__jp {
   fill: rgba(29, 56, 50, 0.34);
   font-family: var(--serif);

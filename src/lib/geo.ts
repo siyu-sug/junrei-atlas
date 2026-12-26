@@ -1,5 +1,7 @@
 import { geoArea, geoCentroid } from 'd3-geo';
 import type { Feature, FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson';
+import { feature as topojsonFeature } from 'topojson-client';
+import type { GeometryCollection, Topology } from 'topojson-specification';
 
 type PrefProps = { code: string; name: string };
 export type PrefectureFeature = Feature<MultiPolygon, PrefProps>;
@@ -13,6 +15,16 @@ export interface JapanGeo {
   /** 只含冲绳县，用于附图中的小地图 */
   okinawa: PrefectureCollection;
 }
+
+export interface MunicipalityProperties {
+  code: string;
+  name: string;
+  prefCode: string;
+  prefName: string;
+}
+
+export type MunicipalityFeature = Feature<Polygon | MultiPolygon, MunicipalityProperties>;
+export type MunicipalityCollection = FeatureCollection<Polygon | MultiPolygon, MunicipalityProperties>;
 
 /** 初始视图覆盖的地理范围；比主图最终包含的陆地略宽，留出海面与标记空间。 */
 export const MAIN_MAP_BOUNDS = {
@@ -37,6 +49,7 @@ const PREFECTURE_ZH: Record<string, string> = {
 const MAINLAND_BOX = { west: 128.2, south: 30.75, east: 146.25, north: 45.95 };
 
 let cache: Promise<JapanGeo> | null = null;
+let municipalityCache: Promise<MunicipalityCollection> | null = null;
 
 function positionInBox(position: Position, box: typeof MAINLAND_BOX): boolean {
   const [lng, lat] = position;
@@ -107,6 +120,49 @@ export function loadJapanGeo(): Promise<JapanGeo> {
       throw error;
     });
   return cache;
+}
+
+/**
+ * 高倍率时叠加的市区町村界。数据以 TopoJSON 存放（约 1.7MB），仅在用户放大到
+ * 城市尺度后才请求；转换后的 Feature 只保留 code / name / prefCode / prefName。
+ */
+export function loadJapanMunicipalities(): Promise<MunicipalityCollection> {
+  if (municipalityCache) return municipalityCache;
+  const request = fetch(`${import.meta.env.BASE_URL}japan-municipalities.topojson`)
+    .then(async (response) => {
+      if (!response.ok) throw new Error(`市区町村边界文件加载失败（HTTP ${response.status}）`);
+      const topology = (await response.json()) as Topology<{
+        municipalities: GeometryCollection<Record<string, unknown>>;
+      }>;
+      const collection = topojsonFeature(topology, topology.objects.municipalities) as unknown as FeatureCollection<
+        Polygon | MultiPolygon,
+        Record<string, unknown>
+      >;
+      const features: MunicipalityFeature[] = [];
+      for (const item of collection.features) {
+        if (item.geometry?.type !== 'Polygon' && item.geometry?.type !== 'MultiPolygon') continue;
+        const properties = item.properties ?? {};
+        features.push({
+          type: 'Feature',
+          id: String(properties.lg_code ?? ''),
+          properties: {
+            code: String(properties.lg_code ?? ''),
+            name: String(properties.name_ja ?? ''),
+            prefCode: String(properties.pref_code ?? ''),
+            prefName: String(properties.pref_ja ?? ''),
+          },
+          geometry: item.geometry,
+        });
+      }
+      if (features.length === 0) throw new Error('市区町村边界文件里没有可用的边界');
+      return { type: 'FeatureCollection' as const, features };
+    })
+    .catch((error) => {
+      municipalityCache = null;
+      throw error;
+    });
+  municipalityCache = request;
+  return request;
 }
 
 export interface PrefectureLabel {

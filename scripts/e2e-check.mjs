@@ -441,6 +441,8 @@ function zoomFromTransform(transform) {
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'zh-CN' });
   const page = await preparePage(context);
+  const requestedUrls = [];
+  page.on('request', (request) => requestedUrls.push(request.url()));
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await ready(page);
   const plus = page.locator('.map-control').first();
@@ -448,6 +450,8 @@ function zoomFromTransform(transform) {
     regions: await page.locator('.map-region-label').count(),
     prefectures: await page.locator('.map-prefecture-label').count(),
     cities: await page.locator('.map-city-label').count(),
+    municipalities: await page.locator('.map-municipality').count(),
+    municipalityLabels: await page.locator('.map-municipality-label').count(),
     autoMarkers: await page.locator('.marker-pill').evaluateAll(
       (nodes) => nodes.filter((node) => getComputedStyle(node).opacity === '1').length,
     ),
@@ -460,11 +464,19 @@ function zoomFromTransform(transform) {
   assert.equal(initialLabels.regions, 8);
   assert.equal(initialLabels.prefectures, 0);
   assert.equal(initialLabels.cities, 0);
+  assert.equal(initialLabels.municipalities, 0);
+  assert.equal(initialLabels.municipalityLabels, 0);
+  assert.equal(
+    requestedUrls.some((url) => url.includes('japan-municipalities.topojson')),
+    false,
+    'the optional municipality layer must stay unloaded at country scale',
+  );
 
   let prefectureZoom;
+  let municipalityZoom;
   let cityZoom;
   let maxZoom;
-  for (let index = 1; index <= 11; index += 1) {
+  for (let index = 1; index <= 14; index += 1) {
     await plus.click();
     await page.waitForTimeout(420);
     const state = await mapState(page);
@@ -475,18 +487,32 @@ function zoomFromTransform(transform) {
       assert.ok(prefectureZoom.labels.prefectures > 0, 'prefecture names should appear when zoomed in');
       await shot(page, 'desktop-detail-prefecture-zoom');
     }
+    if (index === 5) {
+      await page.waitForSelector('.map-municipality', { timeout: 15000 });
+      municipalityZoom = { state, labels: await labelCounts() };
+      assert.ok(municipalityZoom.labels.municipalities > 0, 'municipality boundaries should load at city scale');
+      assert.equal(
+        requestedUrls.some((url) => url.includes('japan-municipalities.topojson')),
+        true,
+        'municipality layer should be fetched lazily when zoomed in',
+      );
+      await shot(page, 'desktop-detail-municipality-zoom');
+    }
     if (index === 6) {
       cityZoom = { state, labels: await labelCounts() };
       assert.ok(cityZoom.labels.cities > 0, 'city labels should appear at city scale');
+      assert.ok(cityZoom.labels.municipalities > 0, 'municipality boundaries should stay visible');
+      assert.ok(cityZoom.labels.municipalityLabels > 0, 'municipality names should appear at high zoom');
       assert.ok(cityZoom.labels.autoMarkers > 0, 'non-overlapping marker labels should open automatically');
       await shot(page, 'desktop-detail-city-zoom');
     }
-    if (index === 11) {
+    if (index === 14) {
       maxZoom = { state, labels: await labelCounts() };
-      assert.ok(zoomFromTransform(state.transform) >= 63.99, state.transform);
+      assert.ok(zoomFromTransform(state.transform) >= 255.99, state.transform);
       assert.equal(await plus.isDisabled(), true);
       assert.ok(maxZoom.labels.cities > 0);
       assert.ok(maxZoom.labels.autoMarkers > 0);
+      assert.ok(maxZoom.labels.municipalities > 0);
       await shot(page, 'desktop-max-zoom');
     }
   }
@@ -498,6 +524,7 @@ function zoomFromTransform(transform) {
   summary.desktop.detailZoom = {
     initialLabels,
     prefectureZoom,
+    municipalityZoom,
     cityZoom,
     maxZoom,
   };

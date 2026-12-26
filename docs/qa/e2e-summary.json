@@ -110,6 +110,8 @@
         "regions": 8,
         "prefectures": 0,
         "cities": 0,
+        "municipalities": 0,
+        "municipalityLabels": 0,
         "autoMarkers": 0
       },
       "prefectureZoom": {
@@ -131,6 +133,32 @@
           "regions": 0,
           "prefectures": 29,
           "cities": 0,
+          "municipalities": 0,
+          "municipalityLabels": 0,
+          "autoMarkers": 0
+        }
+      },
+      "municipalityZoom": {
+        "state": {
+          "markers": 82,
+          "clusters": 0,
+          "nodeCount": 82,
+          "represented": 82,
+          "selected": 0,
+          "transform": "translate(-4503.087598650702,-3364.847854925074) scale(7.59375)",
+          "countText": "显示 82 个地点· 2 部作品点击图钉查看",
+          "workKey": [
+            "龙族",
+            "名侦探柯南"
+          ],
+          "empty": false
+        },
+        "labels": {
+          "regions": 0,
+          "prefectures": 7,
+          "cities": 4,
+          "municipalities": 245,
+          "municipalityLabels": 0,
           "autoMarkers": 0
         }
       },
@@ -153,6 +181,8 @@
           "regions": 0,
           "prefectures": 0,
           "cities": 6,
+          "municipalities": 99,
+          "municipalityLabels": 57,
           "autoMarkers": 4
         }
       },
@@ -163,7 +193,7 @@
           "nodeCount": 82,
           "represented": 82,
           "selected": 0,
-          "transform": "translate(-43024.76113213183,-32149.44680345474) scale(64)",
+          "transform": "translate(-174147.84267767647,-130128.71325207868) scale(256)",
           "countText": "显示 82 个地点· 2 部作品点击图钉查看",
           "workKey": [
             "龙族",
@@ -175,7 +205,9 @@
           "regions": 0,
           "prefectures": 0,
           "cities": 1,
-          "autoMarkers": 2
+          "municipalities": 3,
+          "municipalityLabels": 0,
+          "autoMarkers": 3
         }
       }
     }
@@ -203,10 +235,10 @@
         "empty": false
       },
       "marker": {
-        "x": 160.85426330566406,
-        "y": 416.8542785644531,
-        "width": 114.64573669433594,
-        "height": 68.29144287109375
+        "x": 161.9744873046875,
+        "y": 417.5,
+        "width": 113.5255126953125,
+        "height": 66.5255126953125
       }
     }
   },

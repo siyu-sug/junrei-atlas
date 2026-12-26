@@ -58,9 +58,10 @@ export const SOURCE_NOTES = [
   },
   {
     label: '行政边界',
-    detail: '国土交通省「国土数値情報（行政区域データ）」N03（2026-01-01），经 gty5678/darkeye 整理，CC BY 4.0；本站仅作展示用途。',
+    detail: '国土交通省「国土数値情報（行政区域データ）」N03（2026-01-01）：都道府县边界使用 Maderaojen Geodata Catalog 的高精度版；市区町村边界使用 iHideck/geojson 的 medium 版（保留拓扑、约 200m 简化）。两者均为 CC BY 4.0，本站仅作展示与视野裁剪。',
     links: [
-      { label: '数据说明', url: 'https://github.com/gty5678/darkeye/blob/main/resources/maps/README.md' },
+      { label: '高精度都道府县', url: 'https://geo.maderaojen.me/en/' },
+      { label: '市区町村边界', url: 'https://github.com/iHideck/geojson' },
       { label: '国土交通省', url: 'https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html' },
     ],
   },

@@ -21,7 +21,9 @@ import {
   MAIN_MAP_BOUNDS,
   getPrefectureLabels,
   loadJapanGeo,
+  loadJapanMunicipalities,
   type JapanGeo,
+  type MunicipalityCollection,
   type PrefectureCollection,
   type PrefectureLabel,
 } from '../lib/geo';
@@ -31,7 +33,9 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 import { MarkerGlyph } from './MarkerGlyph';
 
 const MIN_ZOOM = 1;
-const MAX_ZOOM = 64;
+const MAX_ZOOM = 256;
+const MUNICIPALITY_MIN_ZOOM = 6.5;
+const MUNICIPALITY_LABEL_MIN_ZOOM = 10.5;
 const AUTO_MARKER_LABEL_MIN_ZOOM = 8.5;
 // 用 MultiPoint 而不是 Polygon 作为 fitExtent 的参照物：只取四个角的平面投影范围，
 // 不涉及球面多边形的绕向问题。
@@ -170,6 +174,14 @@ function estimatePillWidth(label: string): number {
   return Math.ceil(units * 12.8 + 24);
 }
 
+function estimateTextWidth(label: string, fontSize: number): number {
+  let units = 0;
+  for (const character of Array.from(label)) {
+    units += character.charCodeAt(0) < 128 ? 0.58 : 1;
+  }
+  return Math.ceil(units * fontSize);
+}
+
 function OkinawaInset({ geo }: { geo: JapanGeo }) {
   const shapes = useMemo(() => {
     const bounds = { west: 127.55, south: 26.03, east: 128.4, north: 26.95 };
@@ -227,6 +239,7 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [view, setView] = useState<ZoomTransform>(zoomIdentity);
   const [geo, setGeo] = useState<JapanGeo | null>(null);
+  const [municipalities, setMunicipalities] = useState<MunicipalityCollection | null>(null);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [hoveredPrefecture, setHoveredPrefecture] = useState<string | null>(null);
@@ -269,6 +282,23 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     };
   }, [loadAttempt]);
 
+  // 市区町村界是可选的高倍率细节层：只有用户真的放大到城市尺度才加载。
+  const wantsMunicipalities = view.k >= MUNICIPALITY_MIN_ZOOM;
+  useEffect(() => {
+    if (!wantsMunicipalities || municipalities) return;
+    let alive = true;
+    loadJapanMunicipalities()
+      .then((data) => {
+        if (alive) setMunicipalities(data);
+      })
+      .catch(() => {
+        // 细节层失败时仍保留都道府县底图、标注与全部图钉。
+      });
+    return () => {
+      alive = false;
+    };
+  }, [wantsMunicipalities, municipalities]);
+
   const projection = useMemo(() => {
     if (!geo || size.width === 0 || size.height === 0) return null;
     return buildProjection(geo, size.width, size.height);
@@ -292,6 +322,40 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
       labels: getPrefectureLabels(geo.mainland),
     };
   }, [geo, projection]);
+
+  const municipalityShapes = useMemo(() => {
+    if (!municipalities || !projection) return [];
+    const path = geoPath(projection);
+    return municipalities.features
+      .map((feature, index) => {
+        const d = path(feature) ?? '';
+        const [[minX, minY], [maxX, maxY]] = path.bounds(feature);
+        const [labelX, labelY] = path.centroid(feature);
+        const area = path.area(feature);
+        return {
+          key: `${feature.properties.code || feature.properties.name}-${index}`,
+          d,
+          minX,
+          minY,
+          maxX,
+          maxY,
+          labelX,
+          labelY,
+          area: Number.isFinite(area) ? area : 0,
+          name: feature.properties.name,
+        };
+      })
+      .filter(
+        (shape) =>
+          shape.d.length > 0 &&
+          Number.isFinite(shape.minX) &&
+          Number.isFinite(shape.minY) &&
+          Number.isFinite(shape.maxX) &&
+          Number.isFinite(shape.maxY) &&
+          Number.isFinite(shape.labelX) &&
+          Number.isFinite(shape.labelY),
+      );
+  }, [municipalities, projection]);
 
   const basePoints = useMemo<MapPoint[]>(() => {
     if (!projection) return [];
@@ -559,6 +623,63 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     }
   }
 
+  // 只把当前视口内的市区町村路径挂到 SVG；最多 1905 个，避免每次平移 / 缩放
+  // 都重绘全国全部边界。bbox 已在投影坐标里，和 view 的平移缩放一致。
+  const visibleMunicipalities = useMemo(() => {
+    if (view.k < MUNICIPALITY_MIN_ZOOM || municipalityShapes.length === 0) return [];
+    const padding = 24;
+    const minX = (-view.x - padding) / view.k;
+    const maxX = (size.width - view.x + padding) / view.k;
+    const minY = (-view.y - padding) / view.k;
+    const maxY = (size.height - view.y + padding) / view.k;
+    return municipalityShapes.filter(
+      (shape) => shape.maxX >= minX && shape.minX <= maxX && shape.maxY >= minY && shape.minY <= maxY,
+    );
+  }, [municipalityShapes, size.width, size.height, view.x, view.y, view.k]);
+
+  // 更高倍率时显示互不碰撞的市区町村名，让「金沢市 / 白山市 / 野々市市」这类
+  // 城市内部细节真正可读；城市与图钉标注留给后面的更高优先级图层。
+  const visibleMunicipalityLabels = useMemo(() => {
+    if (view.k < MUNICIPALITY_LABEL_MIN_ZOOM || visibleMunicipalities.length === 0) return [];
+    const placed: Array<{ x: number; y: number; width: number; height: number }> = [];
+    if (showCityLabels) {
+      for (const city of CITY_LABELS) {
+        if (view.k < city.minZoom) continue;
+        const point = projectedLabel(city.lng, city.lat);
+        if (!point) continue;
+        if (point[0] < -30 || point[0] > size.width + 30 || point[1] < -14 || point[1] > size.height + 20) continue;
+        placed.push({
+          x: point[0] - 3,
+          y: point[1] - 8,
+          width: estimateTextWidth(city.name, 10) + 16,
+          height: 17,
+        });
+      }
+    }
+    const boxes = placed;
+    const result: Array<{ key: string; name: string; x: number; y: number }> = [];
+    const sorted = [...visibleMunicipalities].sort((a, b) => b.area - a.area);
+    for (const municipality of sorted) {
+      if (!municipality.name) continue;
+      const x = municipality.labelX * view.k + view.x;
+      const y = municipality.labelY * view.k + view.y;
+      const width = estimateTextWidth(municipality.name, 10) + 10;
+      if (x < width / 2 + 8 || x > size.width - width / 2 - 8 || y < 16 || y > size.height - 16) continue;
+      const box = { x: x - width / 2, y: y - 8, width, height: 17 };
+      const overlaps = boxes.some(
+        (other) =>
+          box.x < other.x + other.width + 4 &&
+          box.x + box.width + 4 > other.x &&
+          box.y < other.y + other.height + 3 &&
+          box.y + box.height + 3 > other.y,
+      );
+      if (overlaps) continue;
+      boxes.push(box);
+      result.push({ key: municipality.key, name: municipality.name, x, y });
+    }
+    return result;
+  }, [visibleMunicipalities, view.x, view.y, view.k, size.width, size.height, showCityLabels]);
+
   return (
     <div className="map-panel" ref={wrapRef} style={mapPalette} role="region" aria-label="全日本故事地图">
       {!geo ? (
@@ -609,6 +730,18 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
                   />
                 ))}
               </g>
+              {visibleMunicipalities.length > 0 ? (
+                <g className="map-municipalities" aria-hidden="true">
+                  {visibleMunicipalities.map((municipality) => (
+                    <path
+                      key={municipality.key}
+                      d={municipality.d}
+                      className="map-municipality"
+                      data-municipality={municipality.name}
+                    />
+                  ))}
+                </g>
+              ) : null}
             </g>
 
             {showRegionLabels ? (
@@ -676,6 +809,16 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
                     </g>
                   );
                 })}
+              </g>
+            ) : null}
+
+            {visibleMunicipalityLabels.length > 0 ? (
+              <g className="map-municipality-labels" aria-hidden="true">
+                {visibleMunicipalityLabels.map((label) => (
+                  <text key={label.key} x={label.x} y={label.y} textAnchor="middle" className="map-municipality-label">
+                    {label.name}
+                  </text>
+                ))}
               </g>
             ) : null}
 
