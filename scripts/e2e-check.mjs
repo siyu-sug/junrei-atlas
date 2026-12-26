@@ -242,13 +242,12 @@ async function waitForHome(page, timeout = 5000) {
   assert.ok(selectedBox && selectedBox.x + selectedBox.width < drawerBox.x - 40, 'selected marker should sit in the left, non-covered map area');
   assert.equal(await page.locator('.detail__back').innerText(), '返回地图');
   assert.ok((await page.locator('.photo-slot--empty').count()) === 1);
+  assert.equal(await page.locator('.detail__locate').count(), 0, 'the in-page locate button should be removed');
+  const externalMap = page.locator('.detail__external');
+  assert.equal(await externalMap.count(), 1, 'the detail should keep the external map link');
+  assert.match((await externalMap.getAttribute('href')) ?? '', /^https:\/\/www\.google\.com\/maps\//);
+  assert.equal(await externalMap.getAttribute('target'), '_blank');
   await shot(page, 'desktop-detail-open');
-  await page.locator('.detail__locate').click();
-  await page.waitForTimeout(900);
-  assert.equal(await page.locator('.detail-drawer').count(), 1, 'desktop locate should keep the detail open');
-  const selectedAfterLocate = await page.locator('.map-marker.is-selected').boundingBox();
-  const drawerAfterLocate = await page.locator('.detail-drawer').boundingBox();
-  assert.ok(selectedAfterLocate && drawerAfterLocate && selectedAfterLocate.x + selectedAfterLocate.width < drawerAfterLocate.x - 40);
   await page.locator('.detail__back').click();
   await page.waitForSelector('.detail-drawer', { state: 'detached' });
   await page.waitForTimeout(300);
@@ -622,29 +621,19 @@ async function waitForHome(page, timeout = 5000) {
   assert.equal(bottomOverflow, false);
   await shot(page, 'mobile-detail-bottom-390');
 
-  // 从详情跳回地图：全屏详情关闭、选中图钉仍在视野内
-  await page.locator('.detail__locate').click();
-  await page.waitForSelector('.detail-drawer', { state: 'detached' });
-  await page.waitForTimeout(900);
-  const afterLocate = await mapState(page);
-  assert.equal(afterLocate.selected, 1);
-  assert.equal(afterLocate.transform.includes('scale(7.8)'), true);
-  const mobileSelected = await page.locator('.map-marker.is-selected').boundingBox();
-  assert.ok(mobileSelected && mobileSelected.x >= 0 && mobileSelected.x + mobileSelected.width <= 390 && mobileSelected.y >= 70 && mobileSelected.y + mobileSelected.height <= 832, JSON.stringify(mobileSelected));
-  assert.equal(await page.locator('.map-marker.is-selected .marker-pill').evaluate((el) => getComputedStyle(el).opacity), '1');
-  await shot(page, 'mobile-map-focused-390');
-  summary.mobile.afterLocate = { state: afterLocate, marker: mobileSelected };
-
-  // 选中图钉还在，再点一下可以重新打开详情；返回后回到地图
-  // 选中图钉带有持续的光晕动画；Playwright 的稳定性判断会一直等待，这里直接按坐标命中。
-  await page.locator('.map-marker.is-selected .marker__ring').click({ force: true });
-  await page.waitForSelector('.detail-drawer .detail');
-  assert.equal(await page.locator('.detail__title').innerText(), '八丈岛');
+  // 详情里只保留外部地图跳转；手机端用「返回地图」退出全屏详情。
+  assert.equal(await page.locator('.detail__locate').count(), 0);
+  assert.equal(await page.locator('.detail__external').count(), 1);
   await page.locator('.detail__back').click();
   await page.waitForSelector('.detail-drawer', { state: 'detached' });
-  await page.waitForTimeout(250);
-  assert.equal((await mapState(page)).selected, 0);
+  await page.waitForTimeout(300);
+  const afterBack = await mapState(page);
+  assert.equal(afterBack.selected, 0);
   assert.equal(new URL(page.url()).searchParams.has('place'), false);
+  assert.equal(afterBack.transform.includes('scale(7.8)'), true);
+  assert.equal(await page.locator('.map-marker[aria-label^="八丈岛"]').count(), 1);
+  await shot(page, 'mobile-map-after-back-390');
+  summary.mobile.afterBack = { state: afterBack };
 
   // 手机直接打开柯南详情（用深链接验证）并截图
   await page.goto(`${BASE}?place=kiyomizu-dera`, { waitUntil: 'networkidle' });

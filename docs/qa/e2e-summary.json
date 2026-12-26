@@ -229,13 +229,13 @@
       "width": 370,
       "height": 762
     },
-    "afterLocate": {
+    "afterBack": {
       "state": {
         "markers": 4,
         "clusters": 0,
         "nodeCount": 4,
         "represented": 4,
-        "selected": 1,
+        "selected": 0,
         "transform": "translate(-1633.6452265706343,-3695.733118878791) scale(7.8)",
         "countText": "显示 82 个地点· 2 部作品点击图钉查看",
         "workKey": [
@@ -243,12 +243,6 @@
           "名侦探柯南"
         ],
         "empty": false
-      },
-      "marker": {
-        "x": 160.83657836914062,
-        "y": 416.8365783691406,
-        "width": 114.66342163085938,
-        "height": 68.32684326171875
       }
     }
   },

@@ -1385,11 +1385,6 @@ img {
   font-size: 12px;
 }
 
-.detail__locate {
-  flex: 1;
-  min-width: 0;
-}
-
 .detail__external {
   flex: none;
   padding: 0 13px;

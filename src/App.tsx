@@ -186,16 +186,6 @@ export default function App() {
     }
   }, [selectedId]);
 
-  const locateOnMap = useCallback(
-    (location: NonNullable<typeof activePlace>['location']) => {
-      mapRef.current?.focusLocation(location, { offsetX: detailOpen && !isNarrow ? drawerOffset() : 0 });
-      if (isNarrow) {
-        setDetailOpen(false);
-      }
-    },
-    [isNarrow, detailOpen],
-  );
-
   const sharePlace = useCallback(
     async (locationId: string) => {
       const params = new URLSearchParams();
@@ -309,7 +299,6 @@ export default function App() {
               key={activePlace.location.id}
               place={activePlace}
               onBack={closeDetail}
-              onLocate={locateOnMap}
               onShare={sharePlace}
             />
           </div>

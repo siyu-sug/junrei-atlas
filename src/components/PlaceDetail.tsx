@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
-  Crosshair,
   Info,
   Layers,
   Lightbulb,
@@ -21,7 +20,6 @@ import { PhotoSlot } from './PhotoSlot';
 interface PlaceDetailProps {
   place: PlaceView;
   onBack: () => void;
-  onLocate: (location: PlaceView['location']) => void;
   onShare: (locationId: string) => void;
 }
 
@@ -52,7 +50,7 @@ function ScenePhoto({ image, fallbackAlt }: { image: ImageAsset; fallbackAlt: st
   );
 }
 
-export function PlaceDetail({ place, onBack, onLocate, onShare }: PlaceDetailProps) {
+export function PlaceDetail({ place, onBack, onShare }: PlaceDetailProps) {
   const { location, appearances } = place;
   const backRef = useRef<HTMLButtonElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -118,16 +116,8 @@ export function PlaceDetail({ place, onBack, onLocate, onShare }: PlaceDetailPro
           </p>
           <p className={`detail__explainer detail__explainer--${location.category}`}>{category.description}</p>
 
-          <div className="detail__actions">
-            <button
-              type="button"
-              className="button button--primary detail__locate"
-              onClick={() => onLocate(location)}
-            >
-              <Crosshair size={16} strokeWidth={1.9} aria-hidden="true" />
-              在地图上定位
-            </button>
-            {externalMap ? (
+          {externalMap ? (
+            <div className="detail__actions">
               <a
                 className="button button--secondary detail__external"
                 href={externalMap.url}
@@ -138,8 +128,8 @@ export function PlaceDetail({ place, onBack, onLocate, onShare }: PlaceDetailPro
                 Google 地图
                 <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden="true" />
               </a>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
 
           {location.coordinateNote ? (
             <p className="coordinate-note">
