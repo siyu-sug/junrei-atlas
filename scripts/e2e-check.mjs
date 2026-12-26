@@ -43,12 +43,11 @@ async function mapState(page) {
   return page.evaluate(() => {
     const markers = [...document.querySelectorAll('.map-marker')];
     const clusters = [...document.querySelectorAll('.map-cluster')];
-    const counts = clusters.map((node) => Number(node.querySelector('.cluster__count')?.textContent ?? 0));
     return {
       markers: markers.length,
       clusters: clusters.length,
       nodeCount: markers.length + clusters.length,
-      represented: markers.length + counts.reduce((sum, count) => sum + count, 0),
+      represented: markers.length,
       selected: document.querySelectorAll('.map-marker.is-selected').length,
       transform: document.querySelector('.map-viewport')?.getAttribute('transform') ?? '',
       countText: document.querySelector('.map-count')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
@@ -110,6 +109,9 @@ function zoomFromTransform(transform) {
   // 初始数据与作品颜色
   const initial = await mapState(page);
   assert.equal(initial.represented, 82);
+  assert.equal(initial.markers, 82);
+  assert.equal(initial.clusters, 0);
+  assert.equal(initial.nodeCount, 82);
   assert.equal(initial.selected, 0);
   assert.deepEqual(initial.workKey, ['龙族', '名侦探柯南']);
   assert.ok(initial.countText.includes('82') && initial.countText.includes('2 部作品'));
@@ -117,12 +119,12 @@ function zoomFromTransform(transform) {
   const colors = await page.evaluate(() => ({
     otaru: getComputedStyle(document.querySelector('.map-marker[aria-label^="小樽运河"] .marker__ring')).stroke,
     hachijo: getComputedStyle(document.querySelector('.map-marker[aria-label^="八丈岛"] .marker__ring')).fill,
-    cluster: getComputedStyle(document.querySelector('.cluster__body')).fill,
+    mixed: document.querySelector('.map-marker[aria-label^="东京塔"]')?.style.getPropertyValue('--marker-color') ?? '',
     legend: getComputedStyle(document.querySelector('.map-legend .legend-glyph--real .legend-glyph__ring')).fill,
   }));
   assert.equal(colors.otaru, 'rgb(179, 58, 48)', 'Dragon Raja prototype marker should use its red work color as stroke');
   assert.equal(colors.hachijo, 'rgb(39, 93, 138)', 'Conan marker should use its blue work color');
-  assert.equal(colors.cluster, 'rgb(32, 61, 56)', 'mixed-work clusters should be neutral ink');
+  assert.ok(colors.mixed.includes('color-mix') && colors.mixed.includes('#b33a30') && colors.mixed.includes('#275d8a'), colors.mixed);
   summary.desktop.initial = initial;
   summary.desktop.initialColors = colors;
 
@@ -146,12 +148,12 @@ function zoomFromTransform(transform) {
   assert.deepEqual(state.workKey, ['名侦探柯南']);
   assert.ok(state.countText.includes('1 部作品'));
   assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
-  const conanColors = await page.evaluate(() => ({
-    cluster: getComputedStyle(document.querySelector('.cluster__body')).fill,
-    marker: getComputedStyle(document.querySelector('.map-marker .marker__ring')).fill,
-    markerStroke: getComputedStyle(document.querySelector('.map-marker .marker__ring')).stroke,
-  }));
-  assert.equal(conanColors.cluster, 'rgb(39, 93, 138)', 'Conan-only clusters should turn blue');
+  assert.equal(state.clusters, 0);
+  assert.equal(state.nodeCount, 40);
+  const conanColors = await page.locator('.map-marker').evaluateAll((nodes) => [
+    ...new Set(nodes.map((node) => node.style.getPropertyValue('--marker-color'))),
+  ]);
+  assert.deepEqual(conanColors, ['#275d8a'], 'Conan-only markers should turn blue');
   await shot(page, 'desktop-filter-conan-only');
   summary.desktop.conanOnly = { state, colors: conanColors };
 
@@ -164,13 +166,14 @@ function zoomFromTransform(transform) {
   await page.waitForTimeout(320);
   state = await mapState(page);
   assert.equal(state.represented, 45);
+  assert.equal(state.markers, 45);
+  assert.equal(state.clusters, 0);
   assert.deepEqual(state.workKey, ['龙族']);
   assert.equal(new URL(page.url()).searchParams.get('works'), 'dragon-raja');
-  assert.equal(
-    await page.evaluate(() => getComputedStyle(document.querySelector('.cluster__body')).fill),
-    'rgb(179, 58, 48)',
-    'Dragon-Raja-only clusters should turn red',
-  );
+  const dragonColors = await page.locator('.map-marker').evaluateAll((nodes) => [
+    ...new Set(nodes.map((node) => node.style.getPropertyValue('--marker-color'))),
+  ]);
+  assert.deepEqual(dragonColors, ['#b33a30'], 'Dragon-Raja-only markers should turn red');
   await shot(page, 'desktop-filter-dragon-only');
 
   // 清空 → 空地图；全选恢复；Esc 把焦点还给筛选按钮
@@ -190,21 +193,25 @@ function zoomFromTransform(transform) {
   await page.waitForSelector('.filter-popover', { state: 'detached' });
   assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('filter-trigger')), true);
 
-  // 聚合点放大，再点击一个真实图钉打开详情
-  const beforeCluster = await mapState(page);
-  const biggestClusterLabel = await page.locator('.map-cluster').evaluateAll((nodes) =>
-    nodes
-      .map((node) => ({ label: node.getAttribute('aria-label') ?? '', count: Number(node.querySelector('.cluster__count')?.textContent ?? 0) }))
-      .sort((a, b) => b.count - a.count)[0].label,
-  );
-  await page.locator(`.map-cluster[aria-label="${biggestClusterLabel}"]`).click();
+  // 没有聚合圆点：任何筛选下都直接渲染全部独立图钉；放大后数量不变。
+  const beforeZoom = await mapState(page);
+  assert.equal(beforeZoom.markers, 82);
+  assert.equal(beforeZoom.clusters, 0);
+  await page.locator('.map-control').first().click();
+  await page.waitForTimeout(420);
+  await page.locator('.map-control').first().click();
+  await page.waitForTimeout(420);
+  const afterZoom = await mapState(page);
+  assert.ok(zoomFromTransform(afterZoom.transform) > 2);
+  assert.equal(afterZoom.markers, 82);
+  assert.equal(afterZoom.nodeCount, 82);
+  assert.equal(afterZoom.clusters, 0);
+  await shot(page, 'desktop-zoomed');
+  await page.locator('.map-control').last().click();
   await page.waitForTimeout(900);
-  const afterCluster = await mapState(page);
-  assert.ok(zoomFromTransform(afterCluster.transform) > 1);
-  assert.ok(afterCluster.nodeCount > beforeCluster.nodeCount, 'cluster click should reveal more nodes');
-  await shot(page, 'desktop-cluster-zoomed');
+  assert.match((await mapState(page)).transform, /^translate\(0,0\) scale\(1\)$/);
 
-  const firstMarker = page.locator('.map-marker').first();
+  const firstMarker = page.locator('.map-marker[aria-label^="小樽运河"]');
   const firstMarkerLabel = (await firstMarker.getAttribute('aria-label')) ?? '';
   await firstMarker.locator('.marker__ring').click();
   await page.waitForSelector('.detail-drawer .detail');
@@ -232,7 +239,7 @@ function zoomFromTransform(transform) {
   await page.waitForTimeout(300);
   assert.equal((await mapState(page)).selected, 0);
   assert.equal(new URL(page.url()).searchParams.has('place'), false);
-  summary.desktop.clusterAndMarker = { beforeCluster, afterCluster, clickedMarker: firstMarkerLabel, openedTitle };
+  summary.desktop.zoomAndMarker = { beforeZoom, afterZoom, clickedMarker: firstMarkerLabel, openedTitle };
 
   // 共享地点：东京塔 → 两段故事、两套现实辨析、一枚混色图钉
   await page.goto(`${BASE}?place=tokyotower`, { waitUntil: 'networkidle' });
@@ -362,7 +369,7 @@ function zoomFromTransform(transform) {
   await page.waitForTimeout(350);
 
   // 打开地点详情是第二条可返回的历史记录。
-  const firstMarker = page.locator('.map-marker').first();
+  const firstMarker = page.locator('.map-marker[aria-label^="八丈岛"]');
   const firstMarkerLabel = (await firstMarker.getAttribute('aria-label')) ?? '';
   await firstMarker.locator('.marker__ring').click();
   await page.waitForSelector('.detail-drawer .detail');
@@ -430,6 +437,73 @@ function zoomFromTransform(transform) {
   await context.close();
 }
 
+// ───────────────────────── 地图细节与高倍率 ─────────────────────────
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'zh-CN' });
+  const page = await preparePage(context);
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await ready(page);
+  const plus = page.locator('.map-control').first();
+  const labelCounts = async () => ({
+    regions: await page.locator('.map-region-label').count(),
+    prefectures: await page.locator('.map-prefecture-label').count(),
+    cities: await page.locator('.map-city-label').count(),
+    autoMarkers: await page.locator('.marker-pill').evaluateAll(
+      (nodes) => nodes.filter((node) => getComputedStyle(node).opacity === '1').length,
+    ),
+  });
+
+  const initial = await mapState(page);
+  assert.equal(initial.markers, 82);
+  assert.equal(initial.clusters, 0);
+  const initialLabels = await labelCounts();
+  assert.equal(initialLabels.regions, 8);
+  assert.equal(initialLabels.prefectures, 0);
+  assert.equal(initialLabels.cities, 0);
+
+  let prefectureZoom;
+  let cityZoom;
+  let maxZoom;
+  for (let index = 1; index <= 11; index += 1) {
+    await plus.click();
+    await page.waitForTimeout(420);
+    const state = await mapState(page);
+    assert.equal(state.markers, 82, 'every zoom level keeps all 82 individual markers');
+    assert.equal(state.clusters, 0);
+    if (index === 3) {
+      prefectureZoom = { state, labels: await labelCounts() };
+      assert.ok(prefectureZoom.labels.prefectures > 0, 'prefecture names should appear when zoomed in');
+      await shot(page, 'desktop-detail-prefecture-zoom');
+    }
+    if (index === 6) {
+      cityZoom = { state, labels: await labelCounts() };
+      assert.ok(cityZoom.labels.cities > 0, 'city labels should appear at city scale');
+      assert.ok(cityZoom.labels.autoMarkers > 0, 'non-overlapping marker labels should open automatically');
+      await shot(page, 'desktop-detail-city-zoom');
+    }
+    if (index === 11) {
+      maxZoom = { state, labels: await labelCounts() };
+      assert.ok(zoomFromTransform(state.transform) >= 63.99, state.transform);
+      assert.equal(await plus.isDisabled(), true);
+      assert.ok(maxZoom.labels.cities > 0);
+      assert.ok(maxZoom.labels.autoMarkers > 0);
+      await shot(page, 'desktop-max-zoom');
+    }
+  }
+
+  await page.locator('.map-control').last().click();
+  await page.waitForTimeout(900);
+  assert.match((await mapState(page)).transform, /^translate\(0,0\) scale\(1\)$/);
+  assert.equal((await labelCounts()).regions, 8);
+  summary.desktop.detailZoom = {
+    initialLabels,
+    prefectureZoom,
+    cityZoom,
+    maxZoom,
+  };
+  await context.close();
+}
+
 // ───────────────────────── 手机端 390 × 844 ─────────────────────────
 {
   const context = await browser.newContext({
@@ -461,7 +535,12 @@ function zoomFromTransform(transform) {
   await page.locator('.filter-work').nth(0).click();
   await waitForPlaces(page, 40);
   assert.deepEqual((await mapState(page)).workKey, ['名侦探柯南']);
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cluster__body')).fill), 'rgb(39, 93, 138)');
+  assert.deepEqual(
+    await page.locator('.map-marker').evaluateAll((nodes) => [
+      ...new Set(nodes.map((node) => node.style.getPropertyValue('--marker-color'))),
+    ]),
+    ['#275d8a'],
+  );
   await shot(page, 'mobile-filter-conan-only');
   await page.locator('.filter-work').nth(0).click();
   await waitForPlaces(page, 82);

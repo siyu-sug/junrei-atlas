@@ -21,7 +21,7 @@ export interface Work {
   subtitle: string;
   creator: string;
   period: string;
-  /** 这部作品在筛选器与聚合标记中使用的强调色 */
+  /** 这部作品在筛选器与地图标记中使用的强调色 */
   color: string;
   tint: string;
   /** 筛选器里的单字印记 */

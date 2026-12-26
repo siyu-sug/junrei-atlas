@@ -25,13 +25,14 @@ import {
   type PrefectureCollection,
   type PrefectureLabel,
 } from '../lib/geo';
-import type { PlaceCategory, PlaceView, RegionId } from '../data/types';
-import { PLACE_CATEGORIES, REGIONS } from '../data/types';
+import type { PlaceCategory, PlaceView } from '../data/types';
+import { PLACE_CATEGORIES } from '../data/types';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { MarkerGlyph } from './MarkerGlyph';
 
 const MIN_ZOOM = 1;
-const MAX_ZOOM = 20;
+const MAX_ZOOM = 64;
+const AUTO_MARKER_LABEL_MIN_ZOOM = 8.5;
 // 用 MultiPoint 而不是 Polygon 作为 fitExtent 的参照物：只取四个角的平面投影范围，
 // 不涉及球面多边形的绕向问题。
 const BASE_FIT_GEOMETRY: MultiPoint = {
@@ -63,15 +64,73 @@ export interface JapanMapHandle {
 
 const CITY_LABELS: Array<{ name: string; lng: number; lat: number; minZoom: number }> = [
   { name: '札幌', lng: 141.3544, lat: 43.0618, minZoom: 4.5 },
+  { name: '函馆', lng: 140.7290, lat: 41.7687, minZoom: 6.4 },
+  { name: '旭川', lng: 142.3648, lat: 43.7706, minZoom: 6.8 },
+  { name: '小樽', lng: 141.0020, lat: 43.1907, minZoom: 8.2 },
+  { name: '青森', lng: 140.7406, lat: 40.8244, minZoom: 6.4 },
+  { name: '盛冈', lng: 141.1527, lat: 39.7036, minZoom: 6.4 },
   { name: '仙台', lng: 140.8694, lat: 38.2682, minZoom: 5.4 },
+  { name: '秋田', lng: 140.1024, lat: 39.7186, minZoom: 6.6 },
+  { name: '山形', lng: 140.3634, lat: 38.2406, minZoom: 6.6 },
+  { name: '福岛', lng: 140.4678, lat: 37.7608, minZoom: 6.3 },
+  { name: '水户', lng: 140.4710, lat: 36.3418, minZoom: 6.6 },
+  { name: '宇都宫', lng: 139.8828, lat: 36.5550, minZoom: 6.5 },
+  { name: '前桥', lng: 139.0608, lat: 36.3895, minZoom: 6.6 },
+  { name: '埼玉', lng: 139.6455, lat: 35.8617, minZoom: 6.0 },
+  { name: '千叶', lng: 140.1233, lat: 35.6051, minZoom: 6.3 },
   { name: '新潟', lng: 139.0364, lat: 37.9162, minZoom: 5.4 },
+  { name: '富山', lng: 137.2113, lat: 36.6953, minZoom: 6.2 },
+  { name: '金泽', lng: 136.6562, lat: 36.5613, minZoom: 6.0 },
+  { name: '福井', lng: 136.2216, lat: 36.0652, minZoom: 6.4 },
+  { name: '甲府', lng: 138.5684, lat: 35.6642, minZoom: 6.6 },
+  { name: '长野', lng: 138.1810, lat: 36.6513, minZoom: 6.3 },
+  { name: '岐阜', lng: 136.7606, lat: 35.4233, minZoom: 6.3 },
+  { name: '静冈', lng: 138.3828, lat: 34.9769, minZoom: 6.0 },
+  { name: '滨松', lng: 137.7261, lat: 34.7108, minZoom: 6.4 },
+  { name: '津', lng: 136.5058, lat: 34.7186, minZoom: 6.7 },
   { name: '东京', lng: 139.7671, lat: 35.6812, minZoom: 4.6 },
+  { name: '横滨', lng: 139.6380, lat: 35.4437, minZoom: 6.0 },
   { name: '名古屋', lng: 136.9066, lat: 35.1815, minZoom: 5.0 },
+  { name: '大津', lng: 135.8686, lat: 35.0179, minZoom: 6.5 },
   { name: '京都', lng: 135.7681, lat: 35.0116, minZoom: 5.0 },
   { name: '大阪', lng: 135.5023, lat: 34.6937, minZoom: 5.0 },
+  { name: '神户', lng: 135.1955, lat: 34.6901, minZoom: 6.0 },
+  { name: '奈良', lng: 135.8050, lat: 34.6851, minZoom: 6.3 },
+  { name: '和歌山', lng: 135.1675, lat: 34.2305, minZoom: 6.6 },
+  { name: '鸟取', lng: 134.2377, lat: 35.5039, minZoom: 6.7 },
+  { name: '松江', lng: 133.0505, lat: 35.4723, minZoom: 6.7 },
+  { name: '冈山', lng: 133.9344, lat: 34.6551, minZoom: 6.0 },
   { name: '广岛', lng: 132.4553, lat: 34.3853, minZoom: 5.0 },
+  { name: '山口', lng: 131.4738, lat: 34.1785, minZoom: 6.6 },
+  { name: '德岛', lng: 134.5594, lat: 34.0703, minZoom: 6.5 },
+  { name: '高松', lng: 134.0466, lat: 34.3428, minZoom: 6.4 },
   { name: '福冈', lng: 130.4017, lat: 33.5904, minZoom: 5.0 },
   { name: '松山', lng: 132.7657, lat: 33.8400, minZoom: 5.4 },
+  { name: '高知', lng: 133.5311, lat: 33.5597, minZoom: 6.5 },
+  { name: '佐贺', lng: 130.3009, lat: 33.2494, minZoom: 6.5 },
+  { name: '长崎', lng: 129.8737, lat: 32.7503, minZoom: 6.2 },
+  { name: '熊本', lng: 130.7079, lat: 32.7908, minZoom: 6.0 },
+  { name: '大分', lng: 131.6097, lat: 33.2396, minZoom: 6.3 },
+  { name: '宫崎', lng: 131.4202, lat: 31.9077, minZoom: 6.3 },
+  { name: '鹿儿岛', lng: 130.5571, lat: 31.5966, minZoom: 6.0 },
+  { name: '日光', lng: 139.5985, lat: 36.7199, minZoom: 7.8 },
+  { name: '轻井泽', lng: 138.6367, lat: 36.3484, minZoom: 8.1 },
+  { name: '箱根', lng: 139.1069, lat: 35.2324, minZoom: 8.3 },
+  { name: '河口湖', lng: 138.7680, lat: 35.5171, minZoom: 8.0 },
+  { name: '松本', lng: 137.9680, lat: 36.2380, minZoom: 6.9 },
+  { name: '高山', lng: 137.2570, lat: 36.1460, minZoom: 7.4 },
+  { name: '别府', lng: 131.4910, lat: 33.2850, minZoom: 7.0 },
+];
+
+const REGION_LABELS: Array<{ name: string; en: string; lng: number; lat: number }> = [
+  { name: '北海道', en: 'HOKKAIDO', lng: 142.75, lat: 43.35 },
+  { name: '东北', en: 'TOHOKU', lng: 140.55, lat: 39.15 },
+  { name: '关东', en: 'KANTO', lng: 139.85, lat: 36.15 },
+  { name: '中部', en: 'CHUBU', lng: 137.75, lat: 36.10 },
+  { name: '近畿', en: 'KANSAI', lng: 135.55, lat: 34.85 },
+  { name: '中国', en: 'CHUGOKU', lng: 133.00, lat: 34.95 },
+  { name: '四国', en: 'SHIKOKU', lng: 133.60, lat: 33.75 },
+  { name: '九州', en: 'KYUSHU', lng: 131.10, lat: 32.45 },
 ];
 
 const SEA_LABELS: Array<{ text: string; en: string; lng: number; lat: number; rotate: number }> = [
@@ -83,15 +142,6 @@ interface MapPoint {
   place: PlaceView;
   x: number;
   y: number;
-}
-
-interface ClusterGroup {
-  key: string;
-  x: number;
-  y: number;
-  points: MapPoint[];
-  isSelected: boolean;
-  regionLabel: string | null;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -112,105 +162,12 @@ function buildProjection(geo: JapanGeo, width: number, height: number): GeoProje
   );
 }
 
-function getDominantRegionLabel(points: MapPoint[]): string {
-  const counts = new Map<RegionId, number>();
-  for (const point of points) {
-    const region = point.place.location.region;
-    counts.set(region, (counts.get(region) ?? 0) + 1);
-  }
-  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  if (sorted.length === 0) return '';
-  const [topRegion, topCount] = sorted[0];
-  const name = REGIONS[topRegion].name;
-  if (topCount === points.length) return name;
-  if (topCount / points.length >= 0.6) return `${name}周边`;
-  return '多地';
-}
-
-/** 屏幕像素距离聚类：把离得近的地点合成一个可点击的数字圆点，放大后自然拆开。 */
-function clusterPoints(
-  points: MapPoint[],
-  view: ZoomTransform,
-  width: number,
-  height: number,
-  selectedId: string | null,
-): ClusterGroup[] {
-  const threshold = width < 520 ? 29 : 37;
-  const groups: Array<ClusterGroup & { sumX: number; sumY: number }> = [];
-  const margin = 28;
-
-  for (const point of points) {
-    const sx = point.x * view.k + view.x;
-    const sy = point.y * view.k + view.y;
-    if (sx < -margin || sx > width + margin || sy < -margin || sy > height + margin) continue;
-    const selected = point.place.location.id === selectedId;
-    if (selected) {
-      groups.push({
-        key: `selected-${point.place.location.id}`,
-        x: sx,
-        y: sy,
-        points: [point],
-        isSelected: true,
-        regionLabel: null,
-        sumX: sx,
-        sumY: sy,
-      });
-      continue;
-    }
-
-    let nearest = -1;
-    let nearestDistance = threshold;
-    for (let index = 0; index < groups.length; index += 1) {
-      const candidate = groups[index];
-      if (candidate.isSelected) continue;
-      const distance = Math.hypot(candidate.x - sx, candidate.y - sy);
-      if (distance < nearestDistance) {
-        nearest = index;
-        nearestDistance = distance;
-      }
-    }
-
-    if (nearest === -1) {
-      groups.push({
-        key: point.place.location.id,
-        x: sx,
-        y: sy,
-        points: [point],
-        isSelected: false,
-        regionLabel: null,
-        sumX: sx,
-        sumY: sy,
-      });
-    } else {
-      const group = groups[nearest];
-      group.points.push(point);
-      group.sumX += sx;
-      group.sumY += sy;
-      group.x = group.sumX / group.points.length;
-      group.y = group.sumY / group.points.length;
-    }
-  }
-
-  return groups.map((group) => ({
-    key: group.key,
-    x: group.x,
-    y: group.y,
-    points: group.points,
-    isSelected: group.isSelected,
-    regionLabel: group.points.length >= 2 ? getDominantRegionLabel(group.points) : null,
-  }));
-}
-
 function estimatePillWidth(label: string): number {
   let units = 0;
   for (const character of Array.from(label)) {
     units += character.charCodeAt(0) < 128 ? 0.58 : 1;
   }
   return Math.ceil(units * 12.8 + 24);
-}
-
-function getClusterRadius(count: number): number {
-  return Math.min(26, 18 + Math.round(Math.sqrt(count) * 1.25));
 }
 
 function OkinawaInset({ geo }: { geo: JapanGeo }) {
@@ -347,46 +304,16 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     return result;
   }, [places, projection]);
 
-  const clusters = useMemo(
-    () => (size.width > 0 && size.height > 0 ? clusterPoints(basePoints, view, size.width, size.height, selectedId) : []),
-    [basePoints, view, size.width, size.height, selectedId],
+  // 始终把每个地点作为独立图钉渲染，不再合并为聚合圆点。
+  // 选中图钉放在最后绘制，保证它浮在周围密集的图钉之上。
+  const renderedPoints = useMemo(
+    () =>
+      [...basePoints].sort(
+        (a, b) =>
+          Number(a.place.location.id === selectedId) - Number(b.place.location.id === selectedId),
+      ),
+    [basePoints, selectedId],
   );
-
-  const renderedClusters = useMemo(() => {
-    const selectedGroup = clusters.find((group) => group.isSelected);
-    let arranged = clusters;
-
-    if (selectedGroup) {
-      // 选中一枚图钉后，紧贴它的小聚合圆点会被它盖住。把距离过近的聚合点
-      // 排到图钉下方，留出清楚的视觉层次；点击聚合点仍然放缩到真实成员位置。
-      const nearby = clusters.filter((group) => {
-        if (group.isSelected) return false;
-        const radius = group.points.length > 1 ? getClusterRadius(group.points.length) : 10;
-        return Math.hypot(group.x - selectedGroup.x, group.y - selectedGroup.y) < radius + 19;
-      });
-      if (nearby.length > 0) {
-        const maxRadius = Math.max(
-          ...nearby.map((group) => (group.points.length > 1 ? getClusterRadius(group.points.length) : 10)),
-        );
-        const spacing = maxRadius * 2 + 14;
-        const rowY = selectedGroup.y + maxRadius + 25;
-        arranged = clusters.map((group) => {
-          const index = nearby.indexOf(group);
-          if (index === -1) return group;
-          return {
-            ...group,
-            x: selectedGroup.x + (index - (nearby.length - 1) / 2) * spacing,
-            y: rowY,
-          };
-        });
-      }
-    }
-
-    return [...arranged].sort((a, b) => {
-      if (a.isSelected !== b.isSelected) return Number(a.isSelected) - Number(b.isSelected);
-      return b.points.length - a.points.length;
-    });
-  }, [clusters]);
 
   const activePrefecture =
     places.find((place) => place.location.id === selectedId)?.location.prefectureCode ?? null;
@@ -397,8 +324,7 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     return counts;
   }, [places]);
 
-  // 地图上的颜色会随筛选结果变化：
-  // 只剩一部作品时使用该作品的主色；多部同时选中时使用中性墨色/混色。
+  // 图例颜色会随筛选结果变化：只剩一部作品时使用该作品的主色。
   const visibleWorks = useMemo(() => {
     const map = new Map<string, PlaceView['appearances'][number]['work']>();
     for (const place of places) {
@@ -409,7 +335,6 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
 
   const mapPalette = {
     '--legend-color': visibleWorks.length === 1 ? visibleWorks[0].color : '#33443f',
-    '--cluster-color': visibleWorks.length === 1 ? visibleWorks[0].color : '#203d38',
   } as CSSProperties;
 
   // ── 缩放行为 ───────────────────────────────────────────────
@@ -505,41 +430,42 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     const svg = svgRef.current;
     const behavior = zoomRef.current;
     if (!svg || !behavior) return;
+    // 地图的投影中心落在日本海一侧；若始终按视口中心放大，连续点「+」会一路
+    // 放大到空海面。没有选中地点时，以当前离视口中心最近的图钉为锚点，
+    // 让每次放大都落在真实地点所在陆地上，而不是漂向海面。
+    const transform = viewRef.current;
+    let anchorX = size.width / 2;
+    let anchorY = size.height / 2;
+    const selectedPoint = selectedId ? basePoints.find((point) => point.place.location.id === selectedId) : null;
+    if (selectedPoint) {
+      anchorX = selectedPoint.x * transform.k + transform.x;
+      anchorY = selectedPoint.y * transform.k + transform.y;
+    } else if (basePoints.length > 0) {
+      const centerX = size.width / 2;
+      const centerY = size.height / 2;
+      let nearestPoint = basePoints[0];
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      for (const point of basePoints) {
+        const screenX = point.x * transform.k + transform.x;
+        const screenY = point.y * transform.k + transform.y;
+        const distance = Math.hypot(screenX - centerX, screenY - centerY);
+        if (distance < nearestDistance) {
+          nearestPoint = point;
+          nearestDistance = distance;
+        }
+      }
+      anchorX = nearestPoint.x * transform.k + transform.x;
+      anchorY = nearestPoint.y * transform.k + transform.y;
+    }
+    anchorX = clamp(anchorX, 0, size.width);
+    anchorY = clamp(anchorY, 0, size.height);
     const selection = select(svg);
     selection.interrupt();
     if (prefersReducedMotion()) {
-      selection.call(behavior.scaleBy, factor);
+      selection.call(behavior.scaleBy, factor, [anchorX, anchorY]);
     } else {
-      selection.transition().duration(260).call(behavior.scaleBy, factor);
+      selection.transition().duration(260).call(behavior.scaleBy, factor, [anchorX, anchorY]);
     }
-  };
-
-  const handleClusterClick = (group: ClusterGroup) => {
-    const xs = group.points.map((point) => point.x);
-    const ys = group.points.map((point) => point.y);
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
-    const fitK = Math.min(
-      (size.width - 150) / Math.max(maxX - minX, 12),
-      (size.height - 170) / Math.max(maxY - minY, 12),
-    );
-    const current = viewRef.current.k;
-    const targetK = clamp(
-      fitK * 0.92,
-      Math.min(current * 1.35, MAX_ZOOM),
-      Math.min(current * 3.2, 17),
-    );
-    const centerX = (minX + maxX) / 2;
-    const centerY = (minY + maxY) / 2;
-    const target = zoomIdentity
-      .translate(
-        clamp(size.width / 2 - centerX * targetK, size.width * (1 - targetK), 0),
-        clamp(size.height / 2 - centerY * targetK, size.height * (1 - targetK), 0),
-      )
-      .scale(targetK);
-    animateTo(target, 680);
   };
 
   const handleMarkerKeyDown = (event: KeyboardEvent<SVGGElement>, locationId: string) => {
@@ -549,19 +475,13 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     }
   };
 
-  const handleClusterKeyDown = (event: KeyboardEvent<SVGGElement>, group: ClusterGroup) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      handleClusterClick(group);
-    }
-  };
-
   const stopPointerBubble = (event: ReactMouseEvent | ReactTouchEvent) => {
     event.stopPropagation();
   };
 
-  const showPrefectureLabels = view.k >= 2.75;
-  const showCityLabels = view.k >= 4.6;
+  const showRegionLabels = view.k < 2.35;
+  const showPrefectureLabels = view.k >= 2.35 && view.k < 8.5;
+  const showCityLabels = view.k >= 4.5;
 
   const projectedLabel = (lng: number, lat: number) => {
     if (!projection) return null;
@@ -569,6 +489,75 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     if (!point) return null;
     return [point[0] * view.k + view.x, point[1] * view.k + view.y] as const;
   };
+
+  // 放大早期同时显示都道府县名与主要城市名；同名时只保留都道府县标注，
+  // 等县名退场后再由城市标注接替，避免「富山 / 富山」这样的重复文字。
+  const visiblePrefectureNames = new Set<string>();
+  if (showPrefectureLabels && shapes) {
+    for (const label of shapes.labels as PrefectureLabel[]) {
+      const point = projectedLabel(label.lng, label.lat);
+      if (!point) continue;
+      if (point[0] < -16 || point[0] > size.width + 16 || point[1] < -12 || point[1] > size.height + 18) continue;
+      visiblePrefectureNames.add(label.name);
+    }
+  }
+
+  // 放大到城市尺度后，只自动展开互不碰撞的图钉名称；其余图钉仍可悬停、
+  // 键盘聚焦或选中后查看名称，避免 82 个名称同时铺满屏幕。
+  const autoMarkerLabels = new Map<string, { dx: number; dy: number }>();
+  if (view.k >= AUTO_MARKER_LABEL_MIN_ZOOM) {
+    const placedBoxes: Array<{ x: number; y: number; width: number; height: number }> = [];
+    const candidates = renderedPoints
+      .map((point) => ({
+        point,
+        screenX: point.x * view.k + view.x,
+        screenY: point.y * view.k + view.y,
+      }))
+      .filter(
+        ({ screenX, screenY }) =>
+          screenX >= 20 && screenX <= size.width - 20 && screenY >= 20 && screenY <= size.height - 20,
+      )
+      .sort((a, b) => {
+        const aSelected = a.point.place.location.id === selectedId;
+        const bSelected = b.point.place.location.id === selectedId;
+        if (aSelected !== bSelected) return Number(bSelected) - Number(aSelected);
+        const aDistance = Math.hypot(a.screenX - size.width / 2, a.screenY - size.height / 2);
+        const bDistance = Math.hypot(b.screenX - size.width / 2, b.screenY - size.height / 2);
+        return aDistance - bDistance;
+      });
+
+    for (const { point, screenX, screenY } of candidates) {
+      const location = point.place.location;
+      const label = location.name;
+      const pillWidth = Math.min(estimatePillWidth(label), Math.max(120, size.width - 24));
+      const placements = [
+        { dx: 17, dy: -14 },
+        { dx: -17 - pillWidth, dy: -14 },
+        { dx: -pillWidth / 2, dy: -36 },
+        { dx: -pillWidth / 2, dy: 17 },
+      ];
+      for (const placement of placements) {
+        const box = {
+          x: screenX + placement.dx,
+          y: screenY + placement.dy,
+          width: pillWidth,
+          height: 28,
+        };
+        if (box.x < 8 || box.x + box.width > size.width - 8 || box.y < 8 || box.y + box.height > size.height - 8) continue;
+        const overlaps = placedBoxes.some(
+          (other) =>
+            box.x < other.x + other.width + 4 &&
+            box.x + box.width + 4 > other.x &&
+            box.y < other.y + other.height + 4 &&
+            box.y + box.height + 4 > other.y,
+        );
+        if (overlaps) continue;
+        placedBoxes.push(box);
+        autoMarkerLabels.set(location.id, placement);
+        break;
+      }
+    }
+  }
 
   return (
     <div className="map-panel" ref={wrapRef} style={mapPalette} role="region" aria-label="全日本故事地图">
@@ -622,6 +611,30 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
               </g>
             </g>
 
+            {showRegionLabels ? (
+              <g className="map-region-labels" aria-hidden="true">
+                {REGION_LABELS.map((label) => {
+                  const point = projectedLabel(label.lng, label.lat);
+                  if (!point) return null;
+                  if (point[0] < -60 || point[0] > size.width + 60 || point[1] < -30 || point[1] > size.height + 30) return null;
+                  return (
+                    <g
+                      key={label.en}
+                      className="map-region-label"
+                      transform={`translate(${point[0]},${point[1]})`}
+                    >
+                      <text textAnchor="middle" className="map-region-label__jp">
+                        {label.name}
+                      </text>
+                      <text textAnchor="middle" y="14" className="map-region-label__en">
+                        {label.en}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            ) : null}
+
             {showPrefectureLabels ? (
               <g className="map-prefecture-labels" aria-hidden="true">
                 {(shapes.labels as PrefectureLabel[]).map((label) => {
@@ -666,9 +679,81 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
               </g>
             ) : null}
 
+            <g className="map-nodes">
+              {renderedPoints.map((point) => {
+                const { place } = point;
+                const location = place.location;
+                const selected = location.id === selectedId;
+                const label = location.name;
+                const screenX = point.x * view.k + view.x;
+                const screenY = point.y * view.k + view.y;
+                const pillWidth = Math.min(estimatePillWidth(label), Math.max(120, size.width - 24));
+                let pillX = screenX + 17;
+                if (pillX + pillWidth > size.width - 12) pillX = screenX - 17 - pillWidth;
+                pillX = clamp(pillX, 12, Math.max(12, size.width - 12 - pillWidth));
+                const pillY = screenY < 68 ? 15 : -33;
+                const autoLabel = autoMarkerLabels.get(location.id);
+                const countLabel = place.appearances.length > 1 ? `，${place.appearances.length} 段故事` : '';
+                const workColors = [...new Set(place.appearances.map((appearance) => appearance.work.color))];
+                const markerColor =
+                  workColors.length === 1
+                    ? workColors[0]
+                    : workColors.length === 2
+                      ? `color-mix(in srgb, ${workColors[0]} 50%, ${workColors[1]} 50%)`
+                      : '#33443f';
+                return (
+                  <g
+                    key={`marker-${location.id}`}
+                    className={`map-node map-marker map-marker--${location.category}${selected ? ' is-selected' : ''}`}
+                    transform={`translate(${screenX},${screenY})`}
+                    style={{ '--marker-color': markerColor } as CSSProperties}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${label}，${PLACE_CATEGORIES[location.category].name}${countLabel}`}
+                    aria-pressed={selected}
+                    onClick={() => onSelect(location.id)}
+                    onKeyDown={(event) => handleMarkerKeyDown(event, location.id)}
+                    onMouseDown={stopPointerBubble}
+                    onTouchStart={stopPointerBubble}
+                  >
+                    <title>{label}</title>
+                    <circle className="marker__hit" r="15" />
+                    {selected ? (
+                      <>
+                        <circle className="marker__halo" r="18" />
+                        <circle className="marker__halo marker__halo--delay" r="18" />
+                      </>
+                    ) : null}
+                    <circle className="marker__focus" r="14" />
+                    <circle className="marker__shadow" cy="1.7" r="9.6" />
+                    <circle className="marker__ring" r="8.5" />
+                    {location.category === 'real' ? <circle className="marker__dot" r="2.3" /> : null}
+                    {location.category === 'prototype' ? <circle className="marker__dot" r="3.1" /> : null}
+                    {location.category === 'fiction' ? <circle className="marker__dot marker__dot--small" r="1.9" /> : null}
+                    {location.category === 'gone' ? <path className="marker__slash" d="M -4.2 4.2 L 4.2 -4.2" /> : null}
+                    <g
+                      className="marker-pill"
+                      transform={`translate(${autoLabel ? autoLabel.dx : pillX - screenX},${autoLabel ? autoLabel.dy : pillY})`}
+                      style={autoLabel ? { opacity: 1 } : undefined}
+                      aria-hidden="true"
+                    >
+                      <rect width={pillWidth} height="28" rx="14" />
+                      <text x={pillWidth / 2} y="18.2" textAnchor="middle">
+                        {label}
+                      </text>
+                    </g>
+                  </g>
+                );
+              })}
+            </g>
+
             {showCityLabels ? (
               <g className="map-city-labels" aria-hidden="true">
-                {CITY_LABELS.filter((city) => view.k >= city.minZoom).map((city) => {
+                {CITY_LABELS.filter(
+                  (city) =>
+                    view.k >= city.minZoom &&
+                    !(showPrefectureLabels && visiblePrefectureNames.has(city.name)),
+                ).map((city) => {
                   const point = projectedLabel(city.lng, city.lat);
                   if (!point) return null;
                   if (point[0] < -30 || point[0] > size.width + 30 || point[1] < -14 || point[1] > size.height + 20) return null;
@@ -683,106 +768,6 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
                 })}
               </g>
             ) : null}
-
-            <g className="map-nodes">
-              {renderedClusters.map((group) => {
-                if (group.points.length === 1) {
-                  const point = group.points[0];
-                  const location = point.place.location;
-                  const selected = location.id === selectedId;
-                  const label = location.name;
-                  const pillWidth = Math.min(estimatePillWidth(label), Math.max(120, size.width - 24));
-                  let pillX = group.x + 17;
-                  if (pillX + pillWidth > size.width - 12) pillX = group.x - 17 - pillWidth;
-                  pillX = clamp(pillX, 12, Math.max(12, size.width - 12 - pillWidth));
-                  const pillY = group.y < 68 ? 15 : -33;
-                  const countLabel = point.place.appearances.length > 1 ? `，${point.place.appearances.length} 段故事` : '';
-                  const workColors = [...new Set(point.place.appearances.map((appearance) => appearance.work.color))];
-                  const markerColor =
-                    workColors.length === 1
-                      ? workColors[0]
-                      : workColors.length === 2
-                        ? `color-mix(in srgb, ${workColors[0]} 50%, ${workColors[1]} 50%)`
-                        : '#33443f';
-                  return (
-                    <g
-                      key={`marker-${location.id}`}
-                      className={`map-node map-marker map-marker--${location.category}${selected ? ' is-selected' : ''}`}
-                      transform={`translate(${group.x},${group.y})`}
-                      style={{ '--marker-color': markerColor } as CSSProperties}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${label}，${PLACE_CATEGORIES[location.category].name}${countLabel}`}
-                      aria-pressed={selected}
-                      onClick={() => onSelect(location.id)}
-                      onKeyDown={(event) => handleMarkerKeyDown(event, location.id)}
-                      onMouseDown={stopPointerBubble}
-                      onTouchStart={stopPointerBubble}
-                    >
-                      <title>{label}</title>
-                      <circle className="marker__hit" r="15" />
-                      {selected ? (
-                        <>
-                          <circle className="marker__halo" r="18" />
-                          <circle className="marker__halo marker__halo--delay" r="18" />
-                        </>
-                      ) : null}
-                      <circle className="marker__focus" r="14" />
-                      <circle className="marker__shadow" cy="1.7" r="9.6" />
-                      <circle className="marker__ring" r="8.5" />
-                      {location.category === 'real' ? <circle className="marker__dot" r="2.3" /> : null}
-                      {location.category === 'prototype' ? <circle className="marker__dot" r="3.1" /> : null}
-                      {location.category === 'fiction' ? <circle className="marker__dot marker__dot--small" r="1.9" /> : null}
-                      {location.category === 'gone' ? <path className="marker__slash" d="M -4.2 4.2 L 4.2 -4.2" /> : null}
-                      <g
-                        className="marker-pill"
-                        transform={`translate(${pillX - group.x},${pillY})`}
-                        aria-hidden="true"
-                      >
-                        <rect width={pillWidth} height="28" rx="14" />
-                        <text x={pillWidth / 2} y="18.2" textAnchor="middle">
-                          {label}
-                        </text>
-                      </g>
-                    </g>
-                  );
-                }
-
-                const count = group.points.length;
-                const radius = getClusterRadius(count);
-                const names = group.points.map((point) => point.place.location.name);
-                const shortNames = names.slice(0, 3).join('、');
-                const regionLabel = group.regionLabel;
-                const showClusterLabel = view.k < 4.6 && count >= 5 && regionLabel;
-                return (
-                  <g
-                    key={`cluster-${group.key}`}
-                    className="map-node map-cluster"
-                    transform={`translate(${group.x},${group.y})`}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`${count} 个地点聚在一起：${shortNames}${count > 3 ? ' 等' : ''}。按回车或点击放大。`}
-                    onClick={() => handleClusterClick(group)}
-                    onKeyDown={(event) => handleClusterKeyDown(event, group)}
-                    onMouseDown={stopPointerBubble}
-                    onTouchStart={stopPointerBubble}
-                  >
-                    <title>{names.join('、')}</title>
-                    <circle className="cluster__focus" r={radius + 5} />
-                    <circle className="cluster__shadow" r={radius} cy="2.2" />
-                    <circle className="cluster__body" r={radius} />
-                    <text className="cluster__count" textAnchor="middle" y="5.2">
-                      {count}
-                    </text>
-                    {showClusterLabel ? (
-                      <text className="cluster__label" textAnchor="middle" y={radius + 19}>
-                        {regionLabel} · {count}
-                      </text>
-                    ) : null}
-                  </g>
-                );
-              })}
-            </g>
           </>
         ) : null}
       </svg>
@@ -795,7 +780,7 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
           显示 <strong>{places.length}</strong> 个地点
           <span className="map-count__works">· {visibleWorks.length} 部作品</span>
           <span className="map-count__sep" aria-hidden="true" />
-          <span className="map-count__hint">点击图钉或数字查看</span>
+          <span className="map-count__hint">点击图钉查看</span>
         </p>
         {visibleWorks.length > 0 ? (
           <div className="map-work-key" aria-label="当前选中的作品">

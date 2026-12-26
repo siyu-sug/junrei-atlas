@@ -2020,57 +2020,6 @@ img {
   letter-spacing: 0.02em;
 }
 
-.cluster__shadow {
-  fill: rgba(14, 35, 30, 0.2);
-}
-
-.cluster__focus {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.5px;
-  stroke-dasharray: 3 3;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.map-cluster:focus-visible .cluster__focus {
-  opacity: 0.75;
-}
-
-.cluster__body {
-  fill: #203d38;
-  stroke: #fff7e9;
-  stroke-width: 2.4px;
-  transition: fill 0.2s ease;
-}
-
-.map-cluster:hover .cluster__body {
-  fill: var(--accent);
-}
-
-.cluster__count {
-  fill: #fff7e9;
-  font-family: var(--sans);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  pointer-events: none;
-}
-
-.cluster__label {
-  fill: rgba(29, 55, 48, 0.72);
-  font-family: var(--sans);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  paint-order: stroke fill;
-  stroke: rgba(218, 232, 224, 0.92);
-  stroke-width: 3px;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-
 /* ── map HUD ──────────────────────────────────────────────── */
 .map-hud--top-left {
   position: absolute;
@@ -3581,10 +3530,6 @@ img {
     font-size: 8px;
   }
 
-  .cluster__label {
-    display: none;
-  }
-
   .map-empty {
     padding: 16px 18px;
   }
@@ -3935,7 +3880,7 @@ img {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.38);
 }
 
-/* ── work-colored markers and clusters ───────────────────── */
+/* ── work-colored markers ─────────────────────────────────── */
 .marker__halo {
   stroke: var(--marker-color, var(--accent));
 }
@@ -3955,15 +3900,6 @@ img {
 
 .map-marker--fiction .marker__ring {
   stroke: var(--marker-color, var(--ink));
-}
-
-.map-cluster .cluster__body {
-  fill: var(--cluster-color, #203d38);
-}
-
-.map-cluster:hover .cluster__body {
-  fill: var(--cluster-color, #203d38);
-  filter: brightness(1.12);
 }
 
 .map-legend .legend-glyph--real .legend-glyph__ring {

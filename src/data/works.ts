@@ -5,7 +5,7 @@ import type { Work } from './types';
  * 1. 在这里追加一个 Work（id 必须唯一）。
  * 2. 在 data/scenes 中新建该作品的 Appearance[]，关联已有 locationId。
  *    —— 同一现实地点会复用同一枚图钉，多部作品只在详情里增加一段出处。
- * 3. 把新作品与场景加入 dataset.ts。筛选器、地图聚合、统计会自动生效。
+ * 3. 把新作品与场景加入 dataset.ts。筛选器、地图标记、统计会自动生效。
  */
 export const WORKS: Work[] = [
   {
