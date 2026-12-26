@@ -228,6 +228,36 @@ export function AboutDialog({ open, catalog, onClose }: AboutDialogProps) {
                 ))}
               </div>
             </section>
+
+            <section aria-labelledby="about-contact-title">
+              <h3 id="about-contact-title" className="about-section-title">
+                <span>05</span>项目与联系
+              </h3>
+              <div className="about-contact">
+                <div className="about-contact__item">
+                  <span className="about-contact__label">项目地址</span>
+                  <a
+                    className="about-contact__value"
+                    href="https://github.com/siyu-sug/junrei-atlas"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    github.com/siyu-sug/junrei-atlas
+                    <ArrowUpRight size={12} strokeWidth={1.9} aria-hidden="true" />
+                  </a>
+                </div>
+                <div className="about-contact__item">
+                  <span className="about-contact__label">邮箱</span>
+                  <a className="about-contact__value" href="mailto:342788389@qq.com">
+                    342788389@qq.com
+                  </a>
+                </div>
+                <div className="about-contact__item">
+                  <span className="about-contact__label">QQ 群</span>
+                  <span className="about-contact__value about-contact__value--plain">904538320</span>
+                </div>
+              </div>
+            </section>
           </div>
 
           <footer className="about-dialog__footer">

@@ -341,4 +341,10 @@ gh repo create junrei-atlas --public --source=. --remote=origin --push
 - 市区町村边界：[iHideck/geojson](https://github.com/iHideck/geojson) 的 `japan/municipalities` medium 版（源数据同为国土交通省 N03 2026 年、CC BY 4.0；用 Mapshaper 做约 200m 的拓扑保持简化），打包为约 1.7 MB 的 TopoJSON，只在放大到 6.5× 后由 `topojson-client` 转换并显示当前视野内的边界。更新边界数据：`npm run geodata:fetch`（需要联网）。
 - 字体：SIL Open Font License 1.1（Noto Serif SC、Noto Sans SC、Cormorant Garamond，通过 Fontsource 引入）；图标 Lucide（ISC License）。
 
-作品名称、角色与情节的权利归原作者与相关权利人所有；本站仅作非商业粉丝考据展示，上线部署前请遵守所在地法律与平台规则并补充自己的隐私说明与联系方式。
+## 项目与联系
+
+- 项目地址：<https://github.com/siyu-sug/junrei-atlas>
+- 邮箱：<342788389@qq.com>
+- QQ 群：904538320
+
+作品名称、角色与情节的权利归原作者与相关权利人所有；本站仅作非商业粉丝考据展示，上线部署前请遵守所在地法律与平台规则。

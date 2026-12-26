@@ -1,4 +1,4 @@
-# QA 验收记录 · 2026-12-26（第七版：详情只保留外部地图跳转）
+# QA 验收记录 · 2026-12-26（第八版：关于页加入项目与联系）
 
 站点地址：`http://127.0.0.1:4173/`（`dist/` 的本地预览）
 验收环境：Windows / Node.js 24.13.0 / Microsoft Edge（Headless，Playwright Core）/ 1440×900 与 390×844 为主要端到端视口。
@@ -10,6 +10,8 @@
 > 本版变更：共享地点不再用 `color-mix` 混成一个颜色。东京塔、东京晴空塔这类实景共享点把圆形均分为两张扇形色格；涩谷十字路口这类原型共享点用等长彩色圆弧围成圆环，色格之间留白。只保留一部作品时，共享点恢复为该作品的纯色。
 >
 > 本次变更：详情页删除「在地图上定位」按钮，只保留「Google 地图」外部跳转（新标签页、`rel=noreferrer noopener`）；手机端通过「返回地图」关闭全屏详情。虚构地点无外部地图时整个操作区不渲染。
+>
+> 本次补充：关于弹窗新增「05 项目与联系」：项目地址 `https://github.com/siyu-sug/junrei-atlas`、邮箱 `342788389@qq.com`、QQ 群 `904538320`。项目地址与邮箱是可点击链接，QQ 群以纯文本展示；桌面端三列、手机端单列。
 >
 > 上一轮变更：移除装饰红圈与绿色聚合圆点，全国视图下 82 枚图钉各自独立渲染；新增区域 / 都道府县 / 城市 / 图钉名分级标注，8.5× 起自动展开不碰撞的图钉名；缩放按钮改为以选中图钉或离视口中心最近的图钉为锚点。以下全部检查已在本版修复后重新执行通过。
 
@@ -26,6 +28,7 @@
 | 缩放性能复验 | **通过** | 连续滚轮放大最长帧间隔约 42–58ms（修复前约 242ms）；平均约 9–10ms/帧 |
 | 共享地点分格配色 | **通过** | 东京塔 / 晴空塔为红蓝两格扇形；涩谷十字路口为红蓝两段圆弧；同一地点的两段作品故事仍合并在一枚图钉 |
 | 详情操作区 | **通过** | `.detail__locate` 为 0；保留 `.detail__external`，href 为 Google 地图并带 `_blank` + `noreferrer noopener`；手机端「返回地图」可关闭全屏详情并清除 `place` |
+| 关于页项目与联系 | **通过** | 关于弹窗包含项目地址、邮箱 `342788389@qq.com` 与 QQ 群 `904538320`；GitHub 链接新标签页打开并带 `noreferrer noopener`，邮箱为 `mailto:` |
 | 全部详情页巡检 | **164 / 164 通过** | 82 个地点 × 桌面 / 手机两种视口，0 失败 |
 | 多视口全宽布局 | **9 / 9 通过** | 1920 / 1440 / 1366 / 1280 / 1024 / 768 / 390 / 360 / 320 宽 |
 
@@ -163,6 +166,7 @@
 - [县名尺度（3.375×）](screenshots/detail-prefecture-zoom.png) · [市区町村边界（7.59×）](screenshots/detail-municipality-zoom.png) · [市区町村名与城市名（11.39×）](screenshots/detail-city-zoom.png) · [最大倍率（256×）](screenshots/max-zoom.png) · [关于地图](screenshots/about.png)
 - [桌面详情（龙族 · 小樽运河）](screenshots/detail-dragon.png) · [共享地点东京塔（两部作品）](screenshots/detail-shared.png) · [只保留柯南时的东京塔](screenshots/detail-shared-conan-only.png)
 - [手机详情（柯南 · 清水寺）](screenshots/detail-conan-mobile.png) · [手机详情（龙族 · 八丈岛）](screenshots/detail-mobile.png) · [手机返回地图后的状态](screenshots/mobile-map-after-back.png) · [手机筛选](screenshots/mobile-filter.png) · [手机关于](screenshots/mobile-about.png)
+- [关于 · 项目与联系](screenshots/about-contact.png) · [手机关于 · 项目与联系](screenshots/mobile-about-contact.png)
 - [768 宽平板](screenshots/tablet-768.png) · [320 宽手机](screenshots/mobile-320.png)
 
 ## 已知边界与未做事项

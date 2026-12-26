@@ -2988,6 +2988,56 @@ img {
   border-bottom-color: var(--accent);
 }
 
+.about-contact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(29, 44, 41, 0.035);
+}
+
+.about-contact__item {
+  min-width: 0;
+}
+
+.about-contact__label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+}
+
+.about-contact__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  border-bottom: 1px solid rgba(179, 58, 48, 0.25);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.about-contact__value:hover {
+  border-bottom-color: var(--accent);
+}
+
+.about-contact__value--plain {
+  border-bottom: none;
+  color: var(--ink);
+  font-family: var(--latin);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
 .about-dialog__footer {
   display: flex;
   align-items: center;
@@ -3588,6 +3638,10 @@ img {
   .about-source {
     grid-template-columns: 1fr;
     gap: 1px;
+  }
+
+  .about-contact {
+    grid-template-columns: 1fr;
   }
 
   .about-dialog__footer {

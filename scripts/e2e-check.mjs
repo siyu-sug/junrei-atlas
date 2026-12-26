@@ -319,6 +319,15 @@ async function waitForHome(page, timeout = 5000) {
   assert.ok(aboutText.includes('龙族') && aboutText.includes('名侦探柯南'));
   assert.ok(aboutText.includes('82 处故事地点'));
   assert.ok(aboutText.includes('当前有 3 处现实地点'));
+  assert.ok(aboutText.includes('项目地址') && aboutText.includes('github.com/siyu-sug/junrei-atlas'));
+  assert.ok(aboutText.includes('342788389@qq.com'));
+  assert.ok(aboutText.includes('QQ 群') && aboutText.includes('904538320'));
+  const projectLink = page.locator('.about-dialog a[href="https://github.com/siyu-sug/junrei-atlas"]');
+  const emailLink = page.locator('.about-dialog a[href="mailto:342788389@qq.com"]');
+  assert.equal(await projectLink.count(), 1);
+  assert.equal(await projectLink.getAttribute('target'), '_blank');
+  assert.match((await projectLink.getAttribute('rel')) ?? '', /noreferrer.*noopener/);
+  assert.equal(await emailLink.count(), 1);
   assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('about-dialog__close')), true);
   await shot(page, 'desktop-about');
   await page.keyboard.press('Escape');
