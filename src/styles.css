@@ -3287,13 +3287,6 @@ img {
     box-shadow: 0 13px 32px rgba(27, 54, 47, 0.13);
   }
 
-  .map-panel::after {
-    top: -170px;
-    right: -70px;
-    width: 310px;
-    height: 310px;
-  }
-
   .panel {
     order: 3;
     display: flex;
