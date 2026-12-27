@@ -74,7 +74,7 @@
 - **搜索与分类**：`ExplorePanel` 三标签（找地点 / 我的清单 / 巡礼路线）。搜索复用 `getVisiblePlaces(..., query)` 与 `matchesQuery`，范围跟随当前作品；分类筛选扩展 `App` 的 URL 状态 `kind`，与 `works`、`place` 一起进入历史记录并同步地图 / HUD / 结果数。手机筛选按钮在 ≤500px 收起文字、保留图标与 `2/2` 计数，补全 `aria-label`；顶栏新增 44×44 的探索入口。
 - **想去 / 已去过**：`src/lib/journey.ts` 负责有效 id 过滤、容错解析、计数；`localStorage` 键 `junrei-atlas:journey:v1`，同一状态再次点击即取消，另一个状态会替换当前状态。`PlaceDetail` 显示两枚 `aria-pressed` 标记按钮；清单可打开地点、切换状态或移除。若从清单打开当前作品 / 分类隐藏的地点，会自动补选相关作品并清除地点类型筛选。
 - **附近、路线、打印**：定位仅在用户点击后请求；`distanceKm` 用 Haversine；`buildJourneyDays` 按地区从北到南 + 同地区最近邻、按天数切分；`buildGoogleMapsUrl` 用坐标生成无 Key 路线，10 站分段；`PrintSheet` 常驻 DOM 但屏幕隐藏，`@media print` 下独占 A4 双列版式。路线距离是直线估算，界面明确提示只用于排序。
-- **PWA**：`public/manifest.webmanifest` + `public/icons/*`；`public/sw.js` 在安装时抓取 `index.html`、解析当前构建的 JS/CSS 与字体 URL 并预缓存稳定资源（边界数据、图标），其他同源 GET 使用运行时缓存；导航网络优先、离线回退缓存 index。`registerServiceWorker` 仅在 `import.meta.env.PROD` 注册；探索面板底部显示离线缓存状态与可安装入口。GSI 瓦片是跨域请求，不拦截也不缓存。
+- **PWA**：`public/manifest.webmanifest` + `public/icons/*`；`public/sw.js` 在安装时抓取 `index.html`、解析当前构建的 JS/CSS 与字体 URL 并预缓存稳定资源（边界数据、图标），其他同源 GET 使用运行时缓存；导航网络优先、离线回退缓存 index。`registerServiceWorker` 仅在 `import.meta.env.PROD` 注册；探索面板底部显示离线缓存状态与可安装入口。GSI 瓦片是跨域请求，不拦截也不缓存；`JapanMap` 同时监听 `online / offline`，离线时停止请求并隐藏街道瓦片，直接使用本地矢量底图，避免断网时报错。
 
 ## 端到端覆盖（`npm run test:e2e`）
 

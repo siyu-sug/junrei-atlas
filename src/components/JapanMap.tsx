@@ -339,7 +339,19 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
   const [hoveredPrefecture, setHoveredPrefecture] = useState<string | null>(null);
   const [legendOpen, setLegendOpen] = useState(false);
   const [streetTileZoom, setStreetTileZoom] = useState<number | null>(null);
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
   const compactLegend = useMediaQuery('(max-width: 1100px)');
+
+  useEffect(() => {
+    const handleOnline = () => setOnline(true);
+    const handleOffline = () => setOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   // ── 尺寸监听 ───────────────────────────────────────────────
   useEffect(() => {
@@ -402,7 +414,7 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
   // 街道瓦片只在高倍率下启用；缩放停稳约 180ms 后再切换瓦片层级，
   // 避免连续滚轮 / 双指缩放时同时请求多个层级的上百张图片。
   const desiredStreetTileZoom =
-    projection && view.k >= STREET_MAP_MIN_ZOOM ? getStreetTileZoom(projection.scale(), view.k) : null;
+    projection && online && view.k >= STREET_MAP_MIN_ZOOM ? getStreetTileZoom(projection.scale(), view.k) : null;
   useEffect(() => {
     if (desiredStreetTileZoom === null) {
       setStreetTileZoom(null);
