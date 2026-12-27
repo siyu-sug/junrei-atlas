@@ -4115,6 +4115,70 @@ img {
   .detail-drawer .detail {
     border-radius: 0;
   }
+
+  /* 手机触控：主要控件至少 44×44 CSS px，图标大小保持原样。 */
+  .brand {
+    min-height: 44px;
+  }
+
+  .about-trigger {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .filter-trigger {
+    min-height: 44px;
+  }
+
+  .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .map-control {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+  }
+
+  .map-legend {
+    padding: 0 9px;
+  }
+
+  .map-legend__toggle {
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .map-legend__list {
+    padding-bottom: 8px;
+  }
+
+  .button {
+    min-height: 44px;
+  }
+
+  .detail__topbar {
+    padding-top: 7px;
+    padding-bottom: 6px;
+  }
+
+  .detail__back {
+    min-height: 44px;
+    padding: 0 8px 0 2px;
+  }
+
+  .about-dialog__header {
+    padding-right: 48px;
+  }
+
+  .filter-popover__bulk-actions button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 8px;
+  }
 }
 
 @keyframes drawerIn {

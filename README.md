@@ -31,7 +31,7 @@
 - **图片位已预留**：详情头图是原创占位画面；填入图片地址、alt 与署名即自动切换。每个作品场景另有独立的 `image` 字段。
 - **可分享的地址**：作品筛选、当前地点会写入 URL 查询参数；可一键复制地点链接。浏览器前进 / 后退能恢复筛选与地点。
 - **键盘与无障碍**：图钉可聚焦并用 Enter / 空格操作；作品筛选与「关于」支持 Esc、焦点归还；「关于」含焦点陷阱；支持 `prefers-reduced-motion`。
-- **响应式**：从 320 宽的手机到 1920 宽的桌面都保持一屏全宽地图，无页面滚动条；详情抽屉在窄屏变为全屏。
+- **响应式**：从 320 宽的手机到 1920 宽的桌面都保持一屏全宽地图，无页面滚动条；详情抽屉在窄屏变为全屏；手机端品牌入口、关于、筛选、地图缩放、图例、详情工具和筛选批量操作等主要触控目标统一放大到至少 44×44 CSS px。
 
 ## 快速开始
 
@@ -43,6 +43,7 @@ npm install
 npm run dev        # http://127.0.0.1:5173
 npm run build      # 静态构建 → dist/
 npm run preview    # 预览构建产物 http://127.0.0.1:4173
+npm run fonts:build # 可选：按 src 实际用字重新生成中文字体子集（需联网下载完整源字体）
 ```
 
 常用校验：
@@ -226,7 +227,7 @@ junrei-atlas/
 
 ## 技术说明
 
-- **技术栈**：React 19 + TypeScript + Vite 8；`d3-geo` 做投影与路径，`d3-zoom` 做缩放 / 平移，`d3-transition` 做飞行动画，`topojson-client` 解码市区町村边界；`lucide-react` 图标；字体使用本地打包的 Noto Serif SC / Noto Sans SC / Cormorant Garamond（Fontsource，SIL OFL）。
+- **技术栈**：React 19 + TypeScript + Vite 8；`d3-geo` 做投影与路径，`d3-zoom` 做缩放 / 平移，`d3-transition` 做飞行动画，`topojson-client` 解码市区町村边界；`lucide-react` 图标；字体使用按界面实际用字裁剪的 Noto Serif SC / Noto Sans SC 可变字体，加 Cormorant Garamond 的 latin 子集（本地 woff2，SIL OFL）。
 - **地图底图**：大范围由自绘矢量行政边界构成，高倍率再叠加国土地理院淡色地图瓦片。47 个都道府县来自 Maderaojen Geodata Catalog 的 N03 2026-08-04.1 高精度版（约 8 万个顶点，文件约 1.7 MB）；主图过滤远洋离岛避免把日本缩小，冲绳县单独用附图呈现。放大到 6.5× 后再按需加载约 1.7 MB 的市区町村 TopoJSON，只为当前视口内的边界生成 SVG 路径，并缓存已生成的路径与标注点。8.5× 起在缩放停稳约 180ms 后按当前分辨率请求 GSI `pale` 瓦片（单次最多 180 张，按瓦片层级缓存），叠加道路、铁路、建筑轮廓、地形与日文注记；`<image>` 与本地矢量层处于同一个 D3 投影，瓦片失败时自动隐藏并保留本地底图。
 - **绕向校正**：公共 GeoJSON 按 RFC 7946 的外环绕向与 d3-geo 的球面面积判断相反，[`src/lib/geo.ts`](src/lib/geo.ts) 会在加载时按 `geoArea > 2π` 检测并反转环的绕向；`fitExtent` 使用四角 `MultiPoint`，避免参照多边形被 d3 误判成地球另一侧。代码里保留了说明。
 - **图钉与缩放**：全国视图下 82 个地点各有自己的 `.map-marker`，选中图钉最后绘制、浮在密集点之上。为提高高倍率流畅度，只挂载视口外扩 28px 内的图钉、都道府县路径与市区町村路径；缩小后离开屏幕的图钉会自动回来，HUD 上的地点总数仍始终为筛选后的总数。缩放范围 1×–256×；没有选中地点时，缩放按钮以离视口中心最近的图钉为锚点，避免连续放大漂向日本海空海面。每个地点仍保留自己的 `focusZoom`，点击后进入城市尺度的详情视野。
@@ -340,7 +341,7 @@ gh repo create junrei-atlas --public --source=. --remote=origin --push
 - 都道府县边界：国土交通省「国土数値情報（行政区域データ）」N03，2026-01-01 版；本站使用 [Maderaojen Geodata Catalog](https://geo.maderaojen.me/en/) 的 `jp-prefectures` v1 / 2026-08-04.1 高精度数据（CC BY 4.0），加载时只做范围过滤与绕向校正。
 - 市区町村边界：[iHideck/geojson](https://github.com/iHideck/geojson) 的 `japan/municipalities` medium 版（源数据同为国土交通省 N03 2026 年、CC BY 4.0；用 Mapshaper 做约 200m 的拓扑保持简化），打包为约 1.7 MB 的 TopoJSON，只在放大到 6.5× 后由 `topojson-client` 转换并显示当前视野内的边界。更新边界数据：`npm run geodata:fetch`（需要联网）。
 - 高倍率街道底图：放大到 8.5× 后按需加载日本国土地理院「淡色地图（pale）」瓦片，提供道路、铁路、建筑轮廓、地形与日文地名；底图页脚署名「国土地理院」，按[地理院地图利用规约](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)使用，瓦片加载失败或离线时自动回退到本地矢量底图。
-- 字体：SIL Open Font License 1.1（Noto Serif SC、Noto Sans SC、Cormorant Garamond，通过 Fontsource 引入）；图标 Lucide（ISC License）。
+- 字体：SIL Open Font License 1.1（Noto Serif SC、Noto Sans SC、Cormorant Garamond）。中文字体由 npm `subset-font`（HarfBuzz WASM）对可变字体裁剪：扫描 `src/` 与 `index.html` 的 1898 个用字，只保留界面实际用到的字形与完整字重轴；结果 `noto-sans-sc.woff2` 约 553 KB、`noto-serif-sc.woff2` 约 734 KB，Cormorant 仅保留 latin normal 约 35 KB。生成文件与 OFL 文本都在仓库内，普通构建不下载字体；新增文案后运行 `npm run fonts:build`（联网下载完整源字体到 `artifacts/font-sources/`）重新生成；许可文本见 `public/fonts/`。图标 Lucide（ISC License）。
 
 ## 项目与联系
 

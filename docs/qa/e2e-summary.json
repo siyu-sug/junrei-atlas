@@ -81,7 +81,7 @@
         "nodeCount": 70,
         "represented": 70,
         "selected": 0,
-        "transform": "translate(-853.0290769439357,-637.4099985537864) scale(2.249067523755132)",
+        "transform": "translate(-853.6658954788061,-637.8858492748955) scale(2.25)",
         "countText": "显示 82 个地点· 2 部作品点击图钉查看",
         "workKey": [
           "龙族",
@@ -132,7 +132,7 @@
           "nodeCount": 56,
           "represented": 56,
           "selected": 0,
-          "transform": "translate(-1621.9652014097314,-1211.9831136223015) scale(3.375)",
+          "transform": "translate(-1561.8921928667942,-1167.0946832939271) scale(3.2870367100567437)",
           "countText": "显示 82 个地点· 2 部作品点击图钉查看",
           "workKey": [
             "龙族",
@@ -142,7 +142,7 @@
         },
         "labels": {
           "regions": 0,
-          "prefectures": 29,
+          "prefectures": 30,
           "cities": 0,
           "municipalities": 0,
           "municipalityLabels": 0,
@@ -234,6 +234,81 @@
       "width": 370,
       "height": 762
     },
+    "touchTargets": [
+      {
+        "className": "brand",
+        "width": 119,
+        "height": 44
+      },
+      {
+        "className": "about-trigger",
+        "width": 44,
+        "height": 44
+      },
+      {
+        "className": "filter-trigger",
+        "width": 152,
+        "height": 44
+      },
+      {
+        "className": "map-control",
+        "width": 44,
+        "height": 44
+      },
+      {
+        "className": "map-control",
+        "width": 44,
+        "height": 44
+      },
+      {
+        "className": "map-control",
+        "width": 44,
+        "height": 44
+      },
+      {
+        "className": "map-legend__toggle",
+        "width": 64,
+        "height": 44
+      }
+    ],
+    "fonts": {
+      "faces": [
+        {
+          "family": "Noto Sans SC Variable",
+          "status": "loaded"
+        },
+        {
+          "family": "Noto Serif SC Variable",
+          "status": "loaded"
+        },
+        {
+          "family": "Cormorant Garamond Variable",
+          "status": "loaded"
+        }
+      ],
+      "resources": [
+        "noto-sans-sc-BIq56D9u.woff2",
+        "noto-serif-sc-oV2rZzL0.woff2",
+        "cormorant-garamond-latin-BtiUhbDj.woff2"
+      ]
+    },
+    "detailTargets": [
+      {
+        "className": "detail__back",
+        "width": 84,
+        "height": 44
+      },
+      {
+        "className": "icon-button",
+        "width": 44,
+        "height": 44
+      },
+      {
+        "className": "button button--secondary detail__external",
+        "width": 120,
+        "height": 44
+      }
+    ],
     "afterBack": {
       "state": {
         "markers": 4,

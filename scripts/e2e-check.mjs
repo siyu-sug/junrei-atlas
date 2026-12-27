@@ -504,17 +504,23 @@ async function waitForHome(page, timeout = 5000) {
     'the street-level GSI tiles must stay unloaded before high zoom',
   );
 
-  const waitForStreetTiles = async () => {
-    await page.waitForSelector('.map-street-tile', { timeout: 20000 });
+  const waitForStreetTiles = async (expectedZoom) => {
+    // 缩放动画结束后瓦片层级还会延迟 180ms 切换；等到目标层级的整批瓦片都加载完，
+    // 避免把上一层级（已缩放）的旧瓦片截图下来。
+    await page.waitForSelector(`.map-street-tile[href*="/pale/${expectedZoom}/"]`, { timeout: 20000 });
     await page.waitForFunction(
-      () => {
+      (zoom) => {
         const tiles = Array.from(document.querySelectorAll('.map-street-tile'));
         return (
           tiles.length > 0 &&
-          tiles.every((tile) => tile.hasAttribute('data-loaded') || tile.hasAttribute('data-failed'))
+          tiles.every(
+            (tile) =>
+              (tile.getAttribute('href') ?? '').includes(`/pale/${zoom}/`) &&
+              (tile.hasAttribute('data-loaded') || tile.hasAttribute('data-failed')),
+          )
         );
       },
-      undefined,
+      expectedZoom,
       { timeout: 30000 },
     );
     await page.waitForTimeout(300);
@@ -549,7 +555,7 @@ async function waitForHome(page, timeout = 5000) {
       await shot(page, 'desktop-detail-municipality-zoom');
     }
     if (index === 6) {
-      await waitForStreetTiles();
+      await waitForStreetTiles(9);
       cityZoom = { state, labels: await labelCounts() };
       assert.ok(cityZoom.labels.cities > 0, 'city labels should appear at city scale');
       assert.ok(cityZoom.labels.municipalities > 0, 'municipality boundaries should stay visible');
@@ -564,7 +570,7 @@ async function waitForHome(page, timeout = 5000) {
       await shot(page, 'desktop-detail-city-zoom');
     }
     if (index === 14) {
-      await waitForStreetTiles();
+      await waitForStreetTiles(14);
       maxZoom = { state, labels: await labelCounts() };
       assert.ok(zoomFromTransform(state.transform) >= 255.99, state.transform);
       assert.equal(await plus.isDisabled(), true);
@@ -612,6 +618,35 @@ async function waitForHome(page, timeout = 5000) {
   assert.equal(await page.locator('.place-card').count(), 0);
   assert.equal((await mapState(page)).represented, 82);
   summary.mobile.mapBox = mapBox;
+  const mobileTargets = await page
+    .locator('.brand, .about-trigger, .filter-trigger, .map-control, .map-legend__toggle')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return {
+          className: node.getAttribute('class'),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        };
+      }),
+    );
+  assert.deepEqual(
+    mobileTargets.filter((target) => target.width < 44 || target.height < 44),
+    [],
+    'primary mobile controls should have at least 44px touch targets',
+  );
+  summary.mobile.touchTargets = mobileTargets;
+  const mobileFonts = await page.evaluate(() => ({
+    faces: [...document.fonts].map((face) => ({ family: face.family, status: face.status })),
+    resources: performance
+      .getEntriesByType('resource')
+      .filter((entry) => entry.name.endsWith('.woff2'))
+      .map((entry) => entry.name.split('/').pop()),
+  }));
+  assert.equal(mobileFonts.faces.length, 3);
+  assert.ok(mobileFonts.faces.every((face) => face.status === 'loaded'));
+  assert.equal(mobileFonts.resources.length, 3, 'the subset build should load exactly three font files');
+  summary.mobile.fonts = mobileFonts;
 
   // 手机作品筛选
   await page.locator('.filter-trigger').click();
@@ -619,6 +654,14 @@ async function waitForHome(page, timeout = 5000) {
   await page.waitForTimeout(300);
   const popover = await page.locator('.filter-popover').boundingBox();
   assert.ok(popover && popover.x >= 0 && popover.x + popover.width <= 390 && popover.y >= 0 && popover.y + popover.height <= 844, JSON.stringify(popover));
+  const bulkTargets = await page.locator('.filter-popover__bulk-actions button').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const rect = node.getBoundingClientRect();
+      return { text: node.textContent.trim(), width: Math.round(rect.width), height: Math.round(rect.height) };
+    }),
+  );
+  assert.equal(bulkTargets.length, 2);
+  assert.ok(bulkTargets.every((target) => target.width >= 44 && target.height >= 44));
   await shot(page, 'mobile-filter-390');
   await page.locator('.filter-work').nth(0).click();
   await waitForPlaces(page, 40);
@@ -648,6 +691,16 @@ async function waitForHome(page, timeout = 5000) {
   assert.ok(drawer && Math.round(drawer.x) === 0 && Math.round(drawer.y) === 0 && Math.round(drawer.width) === 390 && Math.round(drawer.height) === 844);
   assert.equal(await page.locator('.detail-back').count(), 0);
   assert.equal(await page.locator('.detail__back').innerText(), '返回地图');
+  const detailTargets = await page
+    .locator('.detail__back, .detail__topbar .icon-button, .detail__external')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return { className: node.getAttribute('class'), width: Math.round(rect.width), height: Math.round(rect.height) };
+      }),
+    );
+  assert.ok(detailTargets.every((target) => target.width >= 44 && target.height >= 44));
+  summary.mobile.detailTargets = detailTargets;
   await shot(page, 'mobile-detail-top-390');
   const scrollInfo = await page.evaluate(() => {
     const el = document.querySelector('.detail__scroll');
@@ -697,6 +750,13 @@ async function waitForHome(page, timeout = 5000) {
   const aboutBox = await page.locator('.about-dialog').boundingBox();
   assert.ok(aboutBox && aboutBox.x >= 0 && aboutBox.x + aboutBox.width <= 390 && aboutBox.y >= 0 && aboutBox.y + aboutBox.height <= 844);
   assert.equal(await page.evaluate(() => document.querySelector('.about-dialog__scroll').scrollHeight > document.querySelector('.about-dialog__scroll').clientHeight), true);
+  const aboutTargets = await page.locator('.about-dialog__close, .about-dialog__done').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const rect = node.getBoundingClientRect();
+      return { className: node.getAttribute('class'), width: Math.round(rect.width), height: Math.round(rect.height) };
+    }),
+  );
+  assert.ok(aboutTargets.length === 2 && aboutTargets.every((target) => target.width >= 44 && target.height >= 44));
   await shot(page, 'mobile-about-390');
   await page.locator('.about-dialog__done').click();
   await page.waitForSelector('.about-dialog', { state: 'detached' });
