@@ -3,6 +3,8 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
+  CheckCircle2,
+  Heart,
   Info,
   Layers,
   Lightbulb,
@@ -15,12 +17,15 @@ import {
 import type { ImageAsset, PlaceView } from '../data/types';
 import { PLACE_CATEGORIES, PRECISION_LABELS } from '../data/types';
 import { formatCoordinates, getExternalMap } from '../lib/format';
+import type { MarkStatus } from '../lib/journey';
 import { PhotoSlot } from './PhotoSlot';
 
 interface PlaceDetailProps {
   place: PlaceView;
   onBack: () => void;
   onShare: (locationId: string) => void;
+  mark: MarkStatus | null;
+  onToggleMark: (status: MarkStatus) => void;
 }
 
 function ScenePhoto({ image, fallbackAlt }: { image: ImageAsset; fallbackAlt: string }) {
@@ -50,7 +55,7 @@ function ScenePhoto({ image, fallbackAlt }: { image: ImageAsset; fallbackAlt: st
   );
 }
 
-export function PlaceDetail({ place, onBack, onShare }: PlaceDetailProps) {
+export function PlaceDetail({ place, onBack, onShare, mark, onToggleMark }: PlaceDetailProps) {
   const { location, appearances } = place;
   const backRef = useRef<HTMLButtonElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -116,8 +121,28 @@ export function PlaceDetail({ place, onBack, onShare }: PlaceDetailProps) {
           </p>
           <p className={`detail__explainer detail__explainer--${location.category}`}>{category.description}</p>
 
-          {externalMap ? (
-            <div className="detail__actions">
+          <div className="detail__actions">
+            <div className="detail__marks" role="group" aria-label="我的巡礼清单">
+              <button
+                type="button"
+                className={`detail__mark detail__mark--want${mark === 'want' ? ' is-active' : ''}`}
+                aria-pressed={mark === 'want'}
+                onClick={() => onToggleMark('want')}
+              >
+                <Heart size={15} strokeWidth={1.9} aria-hidden="true" />
+                想去
+              </button>
+              <button
+                type="button"
+                className={`detail__mark detail__mark--visited${mark === 'visited' ? ' is-active' : ''}`}
+                aria-pressed={mark === 'visited'}
+                onClick={() => onToggleMark('visited')}
+              >
+                <CheckCircle2 size={15} strokeWidth={1.9} aria-hidden="true" />
+                已去过
+              </button>
+            </div>
+            {externalMap ? (
               <a
                 className="button button--secondary detail__external"
                 href={externalMap.url}
@@ -128,8 +153,8 @@ export function PlaceDetail({ place, onBack, onShare }: PlaceDetailProps) {
                 Google 地图
                 <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden="true" />
               </a>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
 
           {location.coordinateNote ? (
             <p className="coordinate-note">

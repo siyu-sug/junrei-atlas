@@ -1,12 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Info } from 'lucide-react';
+import { Check, Compass, Info } from 'lucide-react';
 import { DATASET } from './data/dataset';
 import { buildCatalog, getPlaceView, getVisiblePlaces } from './lib/catalog';
 import { useMediaQuery } from './lib/useMediaQuery';
 import { AboutDialog } from './components/AboutDialog';
+import { ExplorePanel } from './components/ExplorePanel';
 import { JapanMap, type JapanMapHandle } from './components/JapanMap';
 import { PlaceDetail } from './components/PlaceDetail';
+import { PrintSheet } from './components/PrintSheet';
 import { WorkFilter } from './components/WorkFilter';
+import {
+  countMarks,
+  isCategoryFilter,
+  loadMarks,
+  saveMarks,
+  type CategoryFilter,
+  type MarkStatus,
+  type PlaceMarks,
+} from './lib/journey';
+import { usePwaState } from './lib/pwa';
 
 const catalog = buildCatalog(DATASET);
 const ALL_WORK_IDS = catalog.works.map((work) => work.id);
@@ -15,6 +27,7 @@ const DRAWER_WIDTH = 468;
 interface UrlState {
   workIds: string[];
   placeId: string | null;
+  category: CategoryFilter;
 }
 
 function readUrlState(): UrlState {
@@ -32,14 +45,17 @@ function readUrlState(): UrlState {
 
   let placeId = params.get('place');
   if (placeId && !catalog.locationMap.has(placeId)) placeId = null;
+  const kindParam = params.get('kind');
+  const category = isCategoryFilter(kindParam) ? kindParam : 'all';
   if (placeId) {
     const placeHasSelectedWork = (catalog.scenesByLocation.get(placeId) ?? []).some((scene) =>
       workIds.includes(scene.workId),
     );
     if (!placeHasSelectedWork) placeId = null;
+    if (placeId && category !== 'all' && catalog.locationMap.get(placeId)?.category !== category) placeId = null;
   }
 
-  return { workIds, placeId };
+  return { workIds, placeId, category };
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -70,11 +86,15 @@ async function copyText(text: string): Promise<boolean> {
 export default function App() {
   const initial = useMemo(readUrlState, []);
   const isNarrow = useMediaQuery('(max-width: 820px)');
+  const pwa = usePwaState();
   const [selectedWorkIds, setSelectedWorkIds] = useState<string[]>(initial.workIds);
+  const [category, setCategory] = useState<CategoryFilter>(initial.category);
   const [selectedId, setSelectedId] = useState<string | null>(initial.placeId);
   const [detailOpen, setDetailOpen] = useState(Boolean(initial.placeId));
   const [filterOpen, setFilterOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
+  const [marks, setMarks] = useState<PlaceMarks>(() => loadMarks(new Set(catalog.locations.map((location) => location.id))));
   const [toast, setToast] = useState<string | null>(null);
   const mapRef = useRef<JapanMapHandle>(null);
   const toastTimer = useRef<number | null>(null);
@@ -82,14 +102,21 @@ export default function App() {
   const replaceHistoryOnSync = useRef(true);
 
   const selectedWorkSet = useMemo(() => new Set(selectedWorkIds), [selectedWorkIds]);
-  const places = useMemo(() => getVisiblePlaces(catalog, selectedWorkSet), [selectedWorkSet]);
+  const workPlaces = useMemo(() => getVisiblePlaces(catalog, selectedWorkSet), [selectedWorkSet]);
+  const places = useMemo(
+    () => workPlaces.filter((place) => category === 'all' || place.location.category === category),
+    [workPlaces, category],
+  );
   const activePlace = useMemo(
     () => (selectedId ? getPlaceView(catalog, selectedId, selectedWorkSet) : null),
     [selectedId, selectedWorkSet],
   );
-  const activePlaceIsVisible = Boolean(activePlace && activePlace.appearances.length > 0);
+  const activePlaceIsVisible = Boolean(
+    activePlace && activePlace.appearances.length > 0 && (category === 'all' || activePlace.location.category === category),
+  );
   const showDetail = Boolean(detailOpen && activePlaceIsVisible);
   const selectedWorkCount = selectedWorkIds.length;
+  const markCounts = countMarks(marks);
 
   // 如果筛选后当前详情已经没有任何选中的作品，就把它合上。
   useEffect(() => {
@@ -100,6 +127,10 @@ export default function App() {
     }
   }, [selectedId, activePlaceIsVisible]);
 
+  useEffect(() => {
+    saveMarks(marks);
+  }, [marks]);
+
   // 将当前状态同步回可分享的 URL（不刷新页面）。
   // 用户每次切换筛选或打开 / 关闭地点都新增一条历史记录，浏览器前进 / 后退
   // 才能在筛选与地点之间往返；首次载入、popstate 与非法参数纠正只替换当前记录。
@@ -109,6 +140,7 @@ export default function App() {
     if (orderedSelected.length === 0) params.set('works', 'none');
     else if (orderedSelected.length !== ALL_WORK_IDS.length) params.set('works', orderedSelected.join(','));
     if (selectedId && activePlaceIsVisible) params.set('place', selectedId);
+    if (category !== 'all') params.set('kind', category);
     const search = params.toString();
     const nextUrl = `${window.location.pathname}${search ? `?${search}` : ''}`;
     const currentUrl = `${window.location.pathname}${window.location.search}`;
@@ -120,7 +152,7 @@ export default function App() {
       }
     }
     replaceHistoryOnSync.current = false;
-  }, [selectedWorkSet, selectedId, activePlaceIsVisible]);
+  }, [selectedWorkSet, selectedId, activePlaceIsVisible, category]);
 
   // 浏览器前进 / 后退时恢复筛选与地点。
   useEffect(() => {
@@ -128,6 +160,7 @@ export default function App() {
       const next = readUrlState();
       replaceHistoryOnSync.current = true;
       setSelectedWorkIds(next.workIds);
+      setCategory(next.category);
       setSelectedId(next.placeId);
       setDetailOpen(Boolean(next.placeId));
       if (next.placeId) {
@@ -186,6 +219,49 @@ export default function App() {
     }
   }, [selectedId]);
 
+  const toggleMark = useCallback((locationId: string, status: MarkStatus) => {
+    setMarks((previous) => {
+      const next = { ...previous };
+      if (next[locationId] === status) delete next[locationId];
+      else next[locationId] = status;
+      return next;
+    });
+  }, []);
+
+  const toggleActiveMark = useCallback(
+    (status: MarkStatus) => {
+      if (selectedId) toggleMark(selectedId, status);
+    },
+    [selectedId, toggleMark],
+  );
+
+  const selectPlaceFromExplore = useCallback(
+    (locationId: string) => {
+      const location = catalog.locationMap.get(locationId);
+      if (!location) return;
+      const relatedWorks = new Set((catalog.scenesByLocation.get(locationId) ?? []).map((scene) => scene.workId));
+      setSelectedWorkIds((previous) => {
+        const next = new Set(previous);
+        let changed = false;
+        for (const workId of relatedWorks) {
+          if (!next.has(workId)) {
+            next.add(workId);
+            changed = true;
+          }
+        }
+        return changed ? ALL_WORK_IDS.filter((id) => next.has(id)) : previous;
+      });
+      setCategory('all');
+      setSelectedId(locationId);
+      setDetailOpen(true);
+      setExploreOpen(false);
+      window.setTimeout(() => {
+        mapRef.current?.focusLocation(location, { offsetX: drawerOffset() });
+      }, isNarrow ? 20 : 60);
+    },
+    [isNarrow],
+  );
+
   const sharePlace = useCallback(
     async (locationId: string) => {
       const params = new URLSearchParams();
@@ -213,19 +289,37 @@ export default function App() {
 
   const handleHome = () => {
     setSelectedWorkIds(ALL_WORK_IDS);
+    setCategory('all');
     setSelectedId(null);
     setDetailOpen(false);
     setFilterOpen(false);
+    setAboutOpen(false);
+    setExploreOpen(false);
     mapRef.current?.resetView();
   };
 
   const openAbout = () => {
     setFilterOpen(false);
+    setExploreOpen(false);
     setAboutOpen(true);
   };
 
+  const openExplore = () => {
+    setFilterOpen(false);
+    setAboutOpen(false);
+    setExploreOpen(true);
+  };
+
+  const closeExplore = useCallback(() => setExploreOpen(false), []);
+  const changeCategory = useCallback((next: CategoryFilter) => setCategory(next), []);
+  const openPrintSheet = useCallback(() => window.print(), []);
+
   const mapEmptyMessage =
-    selectedWorkCount === 0 ? '请先在右上角选择想看的作品' : '当前作品下暂时没有故事地点';
+    selectedWorkCount === 0
+      ? '请先在右上角选择想看的作品'
+      : category !== 'all'
+        ? '当前地点类型下暂时没有故事地点'
+        : '当前作品下暂时没有故事地点';
 
   return (
     <div className={`app${showDetail ? ' has-detail' : ''}`}>
@@ -259,6 +353,16 @@ export default function App() {
           </p>
 
           <div className="topbar__actions">
+            <button
+              type="button"
+              className="explore-trigger"
+              aria-label={`打开探索与我的巡礼清单，已标记 ${markCounts.total} 个地点`}
+              onClick={openExplore}
+            >
+              <Compass size={16} strokeWidth={1.9} aria-hidden="true" />
+              <span>探索</span>
+              {markCounts.total > 0 ? <b className="explore-trigger__count">{markCounts.total}</b> : null}
+            </button>
             <button type="button" className="about-trigger" onClick={openAbout}>
               <Info size={16} strokeWidth={1.9} aria-hidden="true" />
               <span>关于地图</span>
@@ -300,12 +404,28 @@ export default function App() {
               place={activePlace}
               onBack={closeDetail}
               onShare={sharePlace}
+              mark={marks[activePlace.location.id] ?? null}
+              onToggleMark={toggleActiveMark}
             />
           </div>
         ) : null}
       </main>
 
       <AboutDialog open={aboutOpen} catalog={catalog} onClose={closeAbout} />
+      <ExplorePanel
+        open={exploreOpen}
+        catalog={catalog}
+        selectedWorkIds={selectedWorkSet}
+        category={category}
+        marks={marks}
+        pwa={pwa}
+        onClose={closeExplore}
+        onCategoryChange={changeCategory}
+        onToggleMark={toggleMark}
+        onSelectLocation={selectPlaceFromExplore}
+        onPrint={openPrintSheet}
+      />
+      <PrintSheet catalog={catalog} marks={marks} />
 
       {toast ? (
         <div className="toast" role="status" aria-live="polite">

@@ -132,7 +132,7 @@
           "nodeCount": 56,
           "represented": 56,
           "selected": 0,
-          "transform": "translate(-1621.9652014097314,-1211.9831136223015) scale(3.375)",
+          "transform": "translate(-1603.2987993631195,-1198.0349943575259) scale(3.3476672897654205)",
           "countText": "显示 82 个地点· 2 部作品点击图钉查看",
           "workKey": [
             "龙族",
@@ -241,13 +241,18 @@
         "height": 44
       },
       {
+        "className": "explore-trigger",
+        "width": 44,
+        "height": 44
+      },
+      {
         "className": "about-trigger",
         "width": 44,
         "height": 44
       },
       {
         "className": "filter-trigger",
-        "width": 152,
+        "width": 88,
         "height": 44
       },
       {
@@ -287,9 +292,9 @@
         }
       ],
       "resources": [
-        "noto-sans-sc-D6ytjN6U.woff2",
-        "cormorant-garamond-latin-BtiUhbDj.woff2",
-        "noto-serif-sc-BVYrNkqU.woff2"
+        "noto-sans-sc-D6cBKSUo.woff2",
+        "noto-serif-sc-DU3Ory5o.woff2",
+        "cormorant-garamond-latin-BtiUhbDj.woff2"
       ]
     },
     "detailTargets": [
@@ -324,6 +329,49 @@
         ],
         "empty": false
       }
+    }
+  },
+  "features": {
+    "search": {
+      "results": 9,
+      "category": "fiction",
+      "url": "http://127.0.0.1:4173/?kind=fiction"
+    },
+    "marks": {
+      "stored": {
+        "tokyotower": "visited",
+        "kiyomizu-dera": "visited"
+      },
+      "printed": 2
+    },
+    "route": {
+      "oneDay": [
+        "东京塔",
+        "清水寺"
+      ],
+      "twoDays": [
+        1,
+        1
+      ],
+      "googleMaps": "https://www.google.com/maps/dir/?api=1&origin=35.65845%2C139.74554&destination=34.99486%2C135.78503&travelmode=driving"
+    },
+    "nearby": {
+      "nearest": {
+        "name": "银座 · 歌舞伎座",
+        "km": 1.29
+      },
+      "count": 82
+    },
+    "pwa": {
+      "manifest": "巡礼帖 · JUNREI ATLAS",
+      "icons": 2,
+      "offlineTitle": "东京塔",
+      "offlineFonts": [
+        "loaded",
+        "loaded",
+        "loaded"
+      ],
+      "cached": true
     }
   },
   "consoleErrors": []

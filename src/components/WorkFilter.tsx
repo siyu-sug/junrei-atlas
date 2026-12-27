@@ -59,6 +59,7 @@ export function WorkFilter({
         aria-expanded={open}
         aria-controls="work-filter-panel"
         aria-haspopup="dialog"
+        aria-label={`筛选作品，已选 ${selectedCount} 部，共 ${catalog.works.length} 部`}
         onClick={() => onOpenChange(!open)}
       >
         <SlidersHorizontal size={16} strokeWidth={1.9} aria-hidden="true" />

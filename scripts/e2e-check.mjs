@@ -18,7 +18,7 @@ if (!EDGE) throw new Error('未找到浏览器，请用 EDGE_PATH 指定 Chrome 
 fs.mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: EDGE, headless: true });
-const summary = { desktop: {}, mobile: {}, consoleErrors: [] };
+const summary = { desktop: {}, mobile: {}, features: {}, consoleErrors: [] };
 
 async function preparePage(context) {
   const page = await context.newPage();
@@ -629,7 +629,7 @@ async function waitForHome(page, timeout = 5000) {
   assert.equal((await mapState(page)).represented, 82);
   summary.mobile.mapBox = mapBox;
   const mobileTargets = await page
-    .locator('.brand, .about-trigger, .filter-trigger, .map-control, .map-legend__toggle')
+    .locator('.brand, .explore-trigger, .about-trigger, .filter-trigger, .map-control, .map-legend__toggle')
     .evaluateAll((nodes) =>
       nodes.map((node) => {
         const rect = node.getBoundingClientRect();
@@ -775,6 +775,198 @@ async function waitForHome(page, timeout = 5000) {
   await shot(page, 'mobile-about-390');
   await page.locator('.about-dialog__done').click();
   await page.waitForSelector('.about-dialog', { state: 'detached' });
+  await context.close();
+}
+
+// ───────────────────────── 探索、清单、路线与打印 ─────────────────────────
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'zh-CN' });
+  const page = await preparePage(context);
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await ready(page);
+  await page.locator('.explore-trigger').click();
+  await page.waitForSelector('.explore-panel');
+  await page.waitForTimeout(350);
+  assert.equal(await page.evaluate(() => document.activeElement?.matches('.explore-search input')), true);
+  assert.equal(await page.locator('.explore-result').count(), 82);
+  await page.locator('.explore-search input').fill('清水寺');
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('.explore-result').count(), 1);
+  assert.match(await page.locator('.explore-result').innerText(), /清水寺[\s\S]*京都府/);
+  await shot(page, 'explore-search-desktop');
+  await page.locator('.explore-result').click();
+  await page.waitForSelector('.detail-drawer .detail');
+  assert.equal(await page.locator('.explore-panel').count(), 0);
+  assert.equal(await page.locator('.detail__title').innerText(), '清水寺');
+  await page.locator('.detail__back').click();
+  await page.waitForSelector('.detail-drawer', { state: 'detached' });
+  await page.locator('.explore-trigger').click();
+  await page.locator('.explore-search__clear').click();
+  await page.locator('.explore-chip').filter({ hasText: '虚构设定' }).click();
+  await waitForPlaces(page, 9);
+  assert.equal(await page.locator('.explore-result').count(), 9);
+  assert.equal(await page.locator('.explore-chip[aria-pressed="true"]').innerText().then((text) => text.includes('虚构设定')), true);
+  assert.equal(new URL(page.url()).searchParams.get('kind'), 'fiction');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.explore-panel', { state: 'detached' });
+  assert.equal((await mapState(page)).countText.includes('9 个地点'), true);
+  summary.features.search = { results: 9, category: 'fiction', url: page.url() };
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await ready(page);
+
+  // 想去 / 已去过：详情里标记、刷新后保留
+  await page.goto(`${BASE}?place=tokyotower`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.detail-drawer .detail');
+  await page.locator('.detail__mark--want').click();
+  assert.equal(await page.locator('.detail__mark--want').getAttribute('aria-pressed'), 'true');
+  await page.locator('.detail__mark--visited').click();
+  assert.equal(await page.locator('.detail__mark--want').getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('.detail__mark--visited').getAttribute('aria-pressed'), 'true');
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.detail-drawer .detail');
+  assert.equal(await page.locator('.detail__mark--visited').getAttribute('aria-pressed'), 'true');
+  await page.goto(`${BASE}?place=kiyomizu-dera`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.detail-drawer .detail');
+  await page.locator('.detail__mark--visited').click();
+  await page.locator('.explore-trigger').click();
+  await page.locator('.explore-tab').filter({ hasText: '我的清单' }).click();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.explore-mark-row').count(), 2);
+  assert.match((await page.locator('.explore-stats').innerText()).replace(/\s+/g, ' '), /已去过 2/);
+  assert.equal(await page.locator('.detail-drawer').count(), 1, 'opening the overlay should not close the current detail');
+  await shot(page, 'explore-list-desktop');
+
+  // 打印 / 存为 PDF：虚拟清单只包含已标记地点
+  await page.evaluate(() => {
+    window.__printCalls = 0;
+    window.print = () => {
+      window.__printCalls += 1;
+    };
+  });
+  await page.locator('.explore-print-button').click();
+  assert.equal(await page.evaluate(() => window.__printCalls), 1);
+  assert.equal(await page.locator('#pilgrimage-print-sheet .print-card').count(), 2);
+  const printedText = await page.locator('#pilgrimage-print-sheet').innerText();
+  assert.ok(printedText.includes('东京塔') && printedText.includes('清水寺'));
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await page.locator('.topbar').evaluate((node) => getComputedStyle(node).display), 'none');
+  assert.equal(await page.locator('#pilgrimage-print-sheet').evaluate((node) => getComputedStyle(node).display), 'block');
+  await page.emulateMedia({ media: 'screen' });
+
+  // 路线：北 → 南地区顺序、Google 地图多站 URL、两日切分
+  await page.locator('.explore-tab').filter({ hasText: '巡礼路线' }).click();
+  await page.locator('.explore-route-controls button').filter({ hasText: '已去过' }).click();
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('.explore-route-day').count(), 1);
+  assert.deepEqual(await page.locator('.explore-route-stop strong').allInnerTexts(), ['东京塔', '清水寺']);
+  const mapLink = await page.locator('.explore-map-link').first().getAttribute('href');
+  const directions = new URL(mapLink ?? '');
+  assert.equal(directions.hostname, 'www.google.com');
+  assert.equal(directions.pathname, '/maps/dir/');
+  assert.ok(directions.searchParams.get('origin')?.startsWith('35.658'));
+  assert.ok(directions.searchParams.get('destination')?.startsWith('34.994'));
+  assert.equal(directions.searchParams.get('travelmode'), 'driving');
+  await shot(page, 'explore-route-desktop');
+  await page.locator('.explore-route-controls button').filter({ hasText: /^2 天$/ }).click();
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('.explore-route-day').count(), 2);
+  assert.deepEqual(await page.locator('.explore-route-day').evaluateAll((nodes) => nodes.map((node) => node.querySelectorAll('.explore-route-stop').length)), [1, 1]);
+  summary.features.marks = { stored: await page.evaluate(() => JSON.parse(localStorage.getItem('junrei-atlas:journey:v1') ?? '{}')), printed: 2 };
+  summary.features.route = { oneDay: ['东京塔', '清水寺'], twoDays: [1, 1], googleMaps: mapLink };
+  await context.close();
+}
+
+// ───────────────────────── 附近地点（模拟东京站定位） ─────────────────────────
+{
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    locale: 'zh-CN',
+    geolocation: { latitude: 35.681236, longitude: 139.767125 },
+    permissions: ['geolocation'],
+  });
+  const page = await preparePage(context);
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await ready(page);
+  await page.locator('.explore-trigger').click();
+  await page.waitForSelector('.explore-panel');
+  await page.locator('.explore-nearby__button').click();
+  await page.waitForSelector('.explore-result__distance');
+  await page.waitForTimeout(250);
+  const nearby = await page.locator('.explore-result').evaluateAll((nodes) =>
+    nodes.map((node) => ({
+      name: node.querySelector('strong')?.textContent ?? '',
+      km: Number(node.querySelector('.explore-result__distance')?.getAttribute('data-distance-km')),
+    })),
+  );
+  assert.equal(nearby.length, 82);
+  assert.equal(nearby[0].name, '银座 · 歌舞伎座');
+  assert.ok(nearby.every((entry, index) => Number.isFinite(entry.km) && (index === 0 || entry.km >= nearby[index - 1].km)));
+  assert.match(await page.locator('.explore-geo-message').innerText(), /位置只在本机计算/);
+  await shot(page, 'explore-nearby-mobile');
+  summary.features.nearby = { nearest: nearby[0], count: nearby.length };
+  await context.close();
+}
+
+// ───────────────────────── PWA：外壳预缓存 + 完全离线打开详情 ─────────────────────────
+{
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'zh-CN' });
+  const page = await preparePage(context);
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await ready(page);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(async () => {
+    for (const key of await caches.keys()) {
+      const cache = await caches.open(key);
+      const urls = (await cache.keys()).map((request) => request.url);
+      if (
+        urls.some((url) => url.endsWith('/index.html')) &&
+        urls.some((url) => /\/assets\/index-.+\.js$/.test(url)) &&
+        urls.some((url) => url.endsWith('.woff2')) &&
+        urls.some((url) => url.endsWith('/japan-prefectures.geojson'))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  });
+  const manifest = await page.evaluate(async () => {
+    const response = await fetch('./manifest.webmanifest');
+    return response.json();
+  });
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.icons.length, 2);
+  assert.equal(await page.locator('link[rel="manifest"]').count(), 1);
+  await page.locator('.explore-trigger').click();
+  await page.waitForSelector('.explore-panel');
+  assert.ok((await page.locator('.explore-pwa-status').innerText()).includes('离线资源已缓存'));
+  await page.keyboard.press('Escape');
+
+  // 在线访问一次详情，使插画进入运行时缓存；然后彻底断网，新开页面读取同一深链接。
+  await page.goto(`${BASE}?place=tokyotower`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.photo-slot--illustration img');
+  await page.waitForFunction(() => {
+    const img = document.querySelector('.photo-slot--illustration img');
+    return Boolean(img && img.complete && img.naturalWidth === 1024);
+  });
+  await page.waitForTimeout(400);
+  await context.setOffline(true);
+  const offline = await preparePage(context);
+  await offline.goto(`${BASE}?place=tokyotower`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await offline.waitForSelector('.detail__title', { timeout: 30000 });
+  await offline.waitForSelector('.photo-slot--illustration img', { timeout: 30000 });
+  await offline.waitForFunction(() => {
+    const img = document.querySelector('.photo-slot--illustration img');
+    return Boolean(img && img.complete && img.naturalWidth === 1024);
+  });
+  assert.equal(await offline.locator('.detail__title').innerText(), '东京塔');
+  assert.ok((await offline.locator('.map-marker').count()) > 0);
+  const offlineFonts = await offline.evaluate(() => [...document.fonts].map((face) => face.status));
+  assert.deepEqual(offlineFonts, ['loaded', 'loaded', 'loaded']);
+  await context.setOffline(false);
+  summary.features.pwa = { manifest: manifest.name, icons: manifest.icons.length, offlineTitle: '东京塔', offlineFonts, cached: true };
   await context.close();
 }
 

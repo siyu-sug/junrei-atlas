@@ -1,4 +1,4 @@
-# QA 验收记录 · 2026-12-27（第十一版：82 张 AI 场景插画）
+# QA 验收记录 · 2026-12-27（第十二版：探索、巡礼清单、路线与 PWA）
 
 站点地址：`http://127.0.0.1:4173/`（`dist/` 的本地预览）
 验收环境：Windows / Node.js 24.13.0 / Microsoft Edge（Headless，Playwright Core）/ 1440×900 与 390×844 为主要端到端视口。
@@ -19,6 +19,8 @@
 >
 > 本次新增：使用本地 `tools/astrainy-image.cjs` 调用 `gpt-image-2.6-flare`，为 82 个地点逐个生成原创水彩 / 水粉气质场景插画。原图 1536×1024，统一居中裁成 16:10 并压缩为 1024×640 WebP。详情头图显示 `AI ILLUSTRATION · 场景插画` 徽标与 `AI 生成场景插画（非实景照片）· gpt-image-2.6-flare` 署名；纯虚构地点也是 AI 概念插画，全部不使用动画截图、剧照或未授权图片。提示词和可断点续跑的生成脚本在仓库中，保留原有占位图作为加载失败回退。
 >
+> 本次新增功能 1–6：顶栏新增「探索」面板（找地点 / 我的清单 / 巡礼路线）；支持多关键词搜索、四类地点筛选并写入 `?kind=`；详情与清单共享 `localStorage` 的「想去 / 已去过」标记；支持附近地点距离排序、1–2 日路线与 Google 地图多站链接、A4 打印 / PDF 手账清单；新增 manifest、应用图标与 Service Worker，可安装并在完全断网时打开已访问的地点。手机 390 / 360 / 320 顶栏压缩：筛选按钮在 ≤500px 只保留图标、计数、箭头，并有完整 `aria-label`。
+>
 > 上一轮变更：移除装饰红圈与绿色聚合圆点，全国视图下 82 枚图钉各自独立渲染；新增区域 / 都道府县 / 城市 / 图钉名分级标注，8.5× 起自动展开不碰撞的图钉名；缩放按钮改为以选中图钉或离视口中心最近的图钉为锚点。以下全部检查已在本版修复后重新执行通过。
 
 ## 结果总览
@@ -27,14 +29,20 @@
 | --- | --- | --- |
 | TypeScript 类型检查 | 通过 | `tsc --noEmit` |
 | 生产构建 | 通过 | Vite 8，静态产物在 `dist/` |
-| 单元测试 | **21 / 21 通过** | `catalog.test.ts` 16 项 + `PhotoSlot.test.tsx` 5 项 |
+| 单元测试 | **26 / 26 通过** | `catalog.test.ts` 16 项 + `PhotoSlot.test.tsx` 5 项 + `journey.test.ts` 5 项 |
 | 浏览器端到端 | **通过** | 桌面 1440×900 + 手机 390×844 + 前进 / 后退回归；控制台错误 0 |
 | 去聚合 / 高倍率回归 | **通过** | 任意筛选下 `.map-cluster` 为 0；全国视图 82 枚独立图钉；放大后只挂载当前视野内图钉与边界；分级标注逐级出现 |
 | 高精度边界 / 市区町村细节 | **通过** | 1× 不请求市区町村文件；6.5× 后按需加载并只渲染当前视野边界；10.5× 后市区町村名避让显示 |
 | 高倍率街道 / 地形底图 | **通过** | 8.5× 前不请求 GSI 瓦片；11.39× 加载 48 张、256× 加载 70 张；瓦片与本地边界、图钉同投影叠加，页脚显示国土地理院署名 |
-| 字体子集 / 首屏载荷 | **通过** | 手机首次载入：字体请求 39 → 3 个、字体字节 2,341,420 → 1,355,132；样式表 355,342 → 56,357 字节；整站 `dist/` 约 26.0 MB → 17.66 MB（计入新增 11.8 MB 插画） |
-| 手机触控目标 | **通过** | 390×844：品牌/关于/筛选/三枚地图按钮/图例/详情返回/分享/Google 地图/筛选批量按钮/关于关闭与完成均至少 44×44 CSS px；9 个视口无溢出 |
+| 字体子集 / 首屏载荷 | **通过** | 手机首次载入：字体请求 39 → 3 个、字体字节 2,341,420 → 1,364,380；样式表 355,342 → 74,025 字节；整站 `dist/` 约 26.0 MB → 17.77 MB（含新增 11.8 MB 插画与探索功能） |
+| 手机触控目标 | **通过** | 390×844：品牌/探索/关于/筛选/三枚地图按钮/图例/详情返回/分享/Google 地图/筛选批量按钮/关于关闭与完成均至少 44×44 CSS px；9 个视口无溢出 |
 | AI 场景插画 | **通过** | 82 / 82 个地点头图加载为 1024×640 WebP；每张带 `kind: illustration`、独立文件名、AI 徽标、非实景说明与模型署名；加载失败仍回退占位画面 |
+| 搜索与地点分类 | **通过** | 探索面板初始 82 条；搜「清水寺」只命中 1 条；「虚构设定」筛选 9 条、地图 HUD 同步为 9、URL 为 `?kind=fiction`；点击结果打开详情并关闭面板 |
+| 我的清单（持久化） | **通过** | 东京塔与清水寺在详情标记「已去过」，`localStorage` 保存 `{"tokyotower":"visited","kiyomizu-dera":"visited"}`；刷新后 `aria-pressed=true`；清单 2 行、想去 0 / 已去过 2 |
+| 打印 / PDF 清单 | **通过** | 「打印 / 存为 PDF」触发 `window.print()`；`#pilgrimage-print-sheet` 含 2 张卡片；print 媒体下顶栏隐藏、清单显示为 block |
+| 路线生成 | **通过** | 已去过 2 站排为「东京塔 → 清水寺」，Google Maps 路线参数含两个坐标与 `travelmode=driving`；切换 2 天后分成 1 + 1 站；超过 10 站按 10 站分段 |
+| 附近地点 | **通过** | 以东京站坐标模拟定位：返回 82 条并按距离升序；最近「银座 · 歌舞伎座」1.29 km；提示位置只在本机计算、不上传 |
+| PWA / 离线 | **通过** | manifest 名称 `巡礼帖 · JUNREI ATLAS`、2 个图标；Service Worker activated；断网后新开 `?place=tokyotower` 仍显示标题、地图、三套字体与已缓存 AI 插画 |
 | 缩放性能复验 | **通过** | 连续滚轮放大最长帧间隔约 42–58ms（修复前约 242ms）；平均约 9–10ms/帧 |
 | 共享地点分格配色 | **通过** | 东京塔 / 晴空塔为红蓝两格扇形；涩谷十字路口为红蓝两段圆弧；同一地点的两段作品故事仍合并在一枚图钉 |
 | 详情操作区 | **通过** | `.detail__locate` 为 0；保留 `.detail__external`，href 为 Google 地图并带 `_blank` + `noreferrer noopener`；手机端「返回地图」可关闭全屏详情并清除 `place` |
@@ -56,12 +64,17 @@
 - **移除右上角装饰红圈**：原 `.map-panel::after` 是纯装饰性背景大圆，不是地点或控件；已删除，避免被误读为地图数据。
 - **高精度边界与市区町村层**：都道府县 GeoJSON 从旧简化版换成 Maderaojen `jp-prefectures` v2026-08-04.1（约 8 万顶点、1.67 MB，47 个 MultiPolygon）；新增约 1.7 MB 的 `japan-municipalities.topojson`（1905 个市区町村），在 6.5× 才按需请求；10.5× 起显示避让后的市区町村名。属性栏已换成新的 CC BY 4.0 来源说明。
 - **高倍率街道底图**：新增 `STREET_TILE_URL = https://cyberjapandata.gsi.go.jp/xyz/pale`，仅在 `view.k >= 8.5` 后启用；`getStreetTileZoom()` 按当前投影比例选择最接近的 8–18 级瓦片，`streetTileZoom` 在缩放停稳 180ms 后才更新，避免连续缩放时同时请求多个瓦片层级。每张 `<image>` 用瓦片四角的经纬度经同一个 `projection` 映射到 SVG 像素矩形，覆盖道路、铁路、建筑、地形与日文注记；单次最多 180 张，`onError` 隐藏失败瓦片，`onLoad` 标记加载完成。地图元信息在瓦片可见时追加「国土地理院」署名。
-- **字体子集**：`scripts/build-fonts.mjs` 扫描 `src/` 与 `index.html` 的 1900 个字符，用 `subset-font`（HarfBuzz WASM）从 Noto Sans SC / Noto Serif SC 可变字体生成两个 woff2，保留完整 `wght` 轴；`src/fonts.css` 只声明 Noto Sans SC（566,540 字节）、Noto Serif SC（752,472 字节）、Cormorant Garamond latin normal（36,120 字节）三个 `@font-face`。`font-display: swap` 不变，普通 `npm run build` 不联网，只有重新生成子集时运行 `npm run fonts:build`。许可文本位于 `public/fonts/`。
+- **字体子集**：`scripts/build-fonts.mjs` 扫描 `src/` 与 `index.html` 的 1919 个字符，用 `subset-font`（HarfBuzz WASM）从 Noto Sans SC / Noto Serif SC 可变字体生成两个 woff2，保留完整 `wght` 轴；`src/fonts.css` 只声明 Noto Sans SC（571,296 字节）、Noto Serif SC（756,964 字节）、Cormorant Garamond latin normal（36,120 字节）三个 `@font-face`。`font-display: swap` 不变，普通 `npm run build` 不联网，只有重新生成子集时运行 `npm run fonts:build`。许可文本位于 `public/fonts/`。
 - **手机触控**：在 `@media (max-width: 820px)` 中把主要控件尺寸提升到 44 CSS px：顶栏 `.brand` / `.about-trigger` / `.filter-trigger`，地图 `.map-control` 与 `.map-legend__toggle`，详情 `.detail__back` / `.icon-button` / `.detail__external`，筛选批量按钮，以及 `.about-dialog__close` / `.about-dialog__done`。图标大小、配色和地图 390 宽的 370×762 面板尺寸不变；筛选浮层在 320×700 仍完整落在视口内。
 - **AI 场景插画**：新增 `src/data/placeImages.ts`，为 82 个地点映射 `./images/places/<id>.webp`；`ImageAsset` 增加 `kind: 'illustration'`。`PhotoSlot` 对插画显示专门的 AI 徽标、署名，并在数据与说明中明确「非实景照片」；真实照片所需的 `photo` / 未标注用法保持兼容。82 张图逐张检查画风与构图，两次生成出现无关人物特写的 `kabukicho`、`tsukiji` 已用更严格的空景提示词重新生成；最终图不含可读招牌、水印或可识别人物特写。
 - **缩放性能**：D3 zoom 事件用 `requestAnimationFrame` 合并；高倍率只渲染当前视野的图钉、县界、市町村界与经纬网；市町村路径与标注点按需生成并缓存；关闭高倍率下巨大的 `drop-shadow` 离屏滤镜区域。
 - **共享地点分格配色**：`JapanMap.tsx` 按场景作品顺序取颜色，把共享点等分成色格：`real` 用以圆心为顶点、半径 7.6 的扇形 path；`prototype` 用半径 8.5 的等长彩色弧 path；格间保留约 4–6° 空隙，底层圆环和中心点改回中性色，类别形状仍可辨识。只选一部作品时 `.map-marker--shared` 和色格节点都会消失，图钉直接使用该作品主色。
 - **接管修复**：筛选、开关详情改为新增浏览器历史记录；前进 / 后退恢复作品筛选、详情与地图定位。图片位在图片加载失败时自动回退，不显示破图。
+
+- **搜索与分类**：`ExplorePanel` 三标签（找地点 / 我的清单 / 巡礼路线）。搜索复用 `getVisiblePlaces(..., query)` 与 `matchesQuery`，范围跟随当前作品；分类筛选扩展 `App` 的 URL 状态 `kind`，与 `works`、`place` 一起进入历史记录并同步地图 / HUD / 结果数。手机筛选按钮在 ≤500px 收起文字、保留图标与 `2/2` 计数，补全 `aria-label`；顶栏新增 44×44 的探索入口。
+- **想去 / 已去过**：`src/lib/journey.ts` 负责有效 id 过滤、容错解析、计数；`localStorage` 键 `junrei-atlas:journey:v1`，同一状态再次点击即取消，另一个状态会替换当前状态。`PlaceDetail` 显示两枚 `aria-pressed` 标记按钮；清单可打开地点、切换状态或移除。若从清单打开当前作品 / 分类隐藏的地点，会自动补选相关作品并清除地点类型筛选。
+- **附近、路线、打印**：定位仅在用户点击后请求；`distanceKm` 用 Haversine；`buildJourneyDays` 按地区从北到南 + 同地区最近邻、按天数切分；`buildGoogleMapsUrl` 用坐标生成无 Key 路线，10 站分段；`PrintSheet` 常驻 DOM 但屏幕隐藏，`@media print` 下独占 A4 双列版式。路线距离是直线估算，界面明确提示只用于排序。
+- **PWA**：`public/manifest.webmanifest` + `public/icons/*`；`public/sw.js` 在安装时抓取 `index.html`、解析当前构建的 JS/CSS 与字体 URL 并预缓存稳定资源（边界数据、图标），其他同源 GET 使用运行时缓存；导航网络优先、离线回退缓存 index。`registerServiceWorker` 仅在 `import.meta.env.PROD` 注册；探索面板底部显示离线缓存状态与可安装入口。GSI 瓦片是跨域请求，不拦截也不缓存。
 
 ## 端到端覆盖（`npm run test:e2e`）
 
@@ -84,7 +97,7 @@
 手机端 390×844（DPR 2）：
 
 - 无左侧栏、无页面滚动；地图容器 x=10、y=70、370×762，贴合顶栏与视口。
-- 主要触控目标实测：品牌 119×44、关于 44×44、筛选 152×44、三枚地图按钮均 44×44、图例开关 64×44；详情返回 84×44、分享 44×44、Google 地图 120×44、筛选批量按钮均 44×44、关于关闭与完成均 44×44。E2E 对上述矩形断言 `width >= 44 && height >= 44`。
+- 主要触控目标实测：品牌 119×44、探索 44×44、关于 44×44、筛选 88×44（≤500px 收起文字，保留图标、计数与箭头）、三枚地图按钮均 44×44、图例开关 64×44；详情返回 84×44、分享 44×44、Google 地图 120×44、筛选批量按钮均 44×44、关于关闭与完成均 44×44。E2E 对上述矩形断言 `width >= 44 && height >= 44`。
 - 筛选浮层完整落在视口内（约 x=8、宽 366）；取消《龙族》后 40 个地点、柯南蓝；清空→空图→全选→恢复 82；Esc 关闭。
 - 点击蓝色单点「八丈岛」：详情抽屉恰好 (0,0,390,844)，背景地图保持原状；详情内容可滚动，横向无溢出；「返回地图」文案正确。
 - 详情内没有「在地图上定位」，只保留「Google 地图」外链；点「返回地图」后整屏详情关闭、`place` 清除、选中状态清除，地图保持在 `scale(7.8)` 的八丈岛位置。
@@ -142,13 +155,13 @@
 | 指标 | 优化前 | 优化后 |
 | --- | --- | --- |
 | 首次载入响应的字体请求数 | 39 | **3** |
-| 首次载入响应的字体字节数 | 2,341,420 | **1,355,132** |
-| 首次载入响应的样式表字节数 | 355,342 | **56,357** |
-| 首次载入响应总字节数（不含 GSI 瓦片与惰性详情图） | 4,827,992 | **3,547,399** |
-| 静态产物 `dist/` 总大小（含 82 张插画） | 26,017,634 | **17,664,628** |
+| 首次载入响应的字体字节数 | 2,341,420 | **1,364,380** |
+| 首次载入响应的样式表字节数 | 355,342 | **74,025** |
+| 首次载入响应总字节数（不含 GSI 瓦片与惰性详情图） | 4,827,992 | **3,597,485** |
+| 静态产物 `dist/` 总大小（含 82 张插画与 PWA 外壳） | 26,017,634 | **17,765,316** |
 
-- 中文字体只保留界面实际用到的 1900 个字符（含全部 82 个详情、关于弹窗与错误提示），三个字体文件均成功加载并处于 `loaded` 状态；字体优化前后同一无图页面截图的像素哈希一致，字形与布局没有回退。
-- 390×844 触控审计：品牌 119×44、关于 44×44、筛选 152×44、三枚地图按钮各 44×44、图例 64×44；详情返回 84×44、分享 44×44、Google 地图 120×44；筛选批量按钮各 44×44；关于关闭 44×44、完成按钮 87×44。布局仍无横向溢出；筛选浮层在 390 宽为 `8,64,366×440`、在 320 宽为 `8,64,296×477`，完整落在 320×700 视口内。
+- 中文字体只保留界面实际用到的 1919 个字符（含全部 82 个详情、关于弹窗、探索 / 路线 / 打印文案与错误提示），三个字体文件均成功加载并处于 `loaded` 状态；字体优化前后同一无图页面截图的像素哈希一致，字形与布局没有回退。
+- 390×844 触控审计：品牌 119×44、探索 44×44、关于 44×44、筛选 88×44、三枚地图按钮各 44×44、图例 64×44；详情返回 84×44、分享 44×44、Google 地图 120×44；筛选批量按钮各 44×44；关于关闭 44×44、完成按钮 87×44。布局仍无横向溢出；筛选浮层在 390 宽为 `8,64,366×440`、在 320 宽为 `8,64,296×477`，完整落在 320×700 视口内。
 
 ### AI 场景插画验证
 
@@ -186,7 +199,7 @@
 
 全部视口满足：文档无横向溢出、页面高度恰好等于视口高度（无页面滚动）、地图占满工作区且保留边距；HUD、控件、图例、冲绳附图均落在地图内且 HUD 不遮挡控件；作品筛选浮层完整落在视口内。
 
-## 单元测试覆盖（`npm test`，21 项）
+## 单元测试覆盖（`npm test`，26 项）
 
 `src/lib/catalog.test.ts`（16 项）：
 
@@ -200,6 +213,8 @@
 
 `src/components/PhotoSlot.test.tsx`（5 项）：无图时显示占位画面；空位场景的 `CONCEPT ART SLOT` 文案；放入 `src / alt / credit / license` 后自动渲染图片与署名；`kind: 'illustration'` 时显示 `AI ILLUSTRATION · 场景插画` 与非实景说明；已配置的图片触发 `error` 后自动退回占位画面并隐藏失效署名。
 
+`src/lib/journey.test.ts`（5 项）：`localStorage` 标记的容错解析与计数；Haversine 距离及可读单位；同地区最近邻与 `want / visited / all` 范围；2 日路线前半 / 后半切分；Google Maps 起终点、waypoints、10 站分段与空路线。
+
 ## 截图索引
 
 - [桌面端全宽地图](preview-desktop.png) · [手机端全宽地图](preview-mobile.png)
@@ -209,6 +224,7 @@
 - [手机详情（柯南 · 清水寺）](screenshots/detail-conan-mobile.png) · [手机详情（龙族 · 八丈岛）](screenshots/detail-mobile.png) · [手机返回地图后的状态](screenshots/mobile-map-after-back.png) · [手机筛选](screenshots/mobile-filter.png) · [手机关于](screenshots/mobile-about.png)
 - [82 张 AI 场景插画总览](illustrations-overview.jpg)
 - [关于 · 项目与联系](screenshots/about-contact.png) · [手机关于 · 项目与联系](screenshots/mobile-about-contact.png)
+- [探索与搜索](screenshots/explore-search.png) · [我的巡礼清单](screenshots/explore-list.png) · [一日巡礼路线](screenshots/explore-route.png) · [手机附近地点排序](screenshots/explore-nearby-mobile.png) · [A4 打印清单预览](screenshots/explore-print.png)
 - [768 宽平板](screenshots/tablet-768.png) · [320 宽手机](screenshots/mobile-320.png)
 
 ## 已知边界与未做事项
