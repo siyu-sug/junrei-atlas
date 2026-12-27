@@ -28,7 +28,7 @@
 - **分级地图细节**：全日本视图显示八大区域；放大到 2.35× 显示 47 个都道府县名；4.5× 起按层级显示 58 个城市与旅行地标；6.5× 起叠加上千个市区町村边界，10.5× 起显示互不碰撞的市区町村名；8.5× 起自动显示地点名，并按需叠加国土地理院淡色街道底图（道路、铁路、建筑轮廓、地形与日文注记）；最高可放大到 256×。
 - **右侧详情抽屉**：点击图钉 → 详情从右侧滑出，地图把选中地点移到左侧可见区域中心；手机端详情改为整屏覆盖。详情里只保留「Google 地图」外链用于跳转导航；关闭详情后清除选中并回到地图。
 - **地点详情**：作品与具体场景、出处章节 / 集数、人物、情节概述、`书里 × 现实` 辨析、怎么去与小贴士。共享地点有独立的两套作品介绍与现实辨析。
-- **图片位已预留**：详情头图是原创占位画面；填入图片地址、alt 与署名即自动切换。每个作品场景另有独立的 `image` 字段。
+- **AI 场景插画**：82 个地点详情各配一张 1024×640 的水彩 / 水粉风旅行插画，由 `gpt-image-2.6-flare` 按地点特征生成；图片明确标注「AI 生成场景插画（非实景照片）」，不是真实照片，也不是建筑或地形的精确参考。图片加载失败时回退到原有占位画面。每个作品场景仍保留独立的 `image` 字段。
 - **可分享的地址**：作品筛选、当前地点会写入 URL 查询参数；可一键复制地点链接。浏览器前进 / 后退能恢复筛选与地点。
 - **键盘与无障碍**：图钉可聚焦并用 Enter / 空格操作；作品筛选与「关于」支持 Esc、焦点归还；「关于」含焦点陷阱；支持 `prefers-reduced-motion`。
 - **响应式**：从 320 宽的手机到 1920 宽的桌面都保持一屏全宽地图，无页面滚动条；详情抽屉在窄屏变为全屏；手机端品牌入口、关于、筛选、地图缩放、图例、详情工具和筛选批量操作等主要触控目标统一放大到至少 44×44 CSS px。
@@ -44,12 +44,13 @@ npm run dev        # http://127.0.0.1:5173
 npm run build      # 静态构建 → dist/
 npm run preview    # 预览构建产物 http://127.0.0.1:4173
 npm run fonts:build # 可选：按 src 实际用字重新生成中文字体子集（需联网下载完整源字体）
+npm run images:place # 可选：用本地 astrainy CLI 补齐缺失的 82 张地点原图（按张计费，已有则跳过）
 ```
 
 常用校验：
 
 ```bash
-npm test              # 19 个单元测试：双作品去重、筛选、图片位 / 失败降级、外链与数据完整性
+npm test              # 21 个单元测试：双作品去重、筛选、AI 插画披露与 82 张映射、图片失败降级、外链与数据完整性
 npm run typecheck
 npm run validate      # 类型检查 + 单元测试 + 生产构建
 ```
@@ -158,11 +159,13 @@ export const MY_NEXT_WORK_APPEARANCES: Appearance[] = [
 
 最后运行 `npm test` 与 `npm run typecheck`。测试会检查场景引用的作品与地点是否存在、是否有孤立地点。当前生产数据中 82 组坐标互不重复；新增地点时先在 `locations*.ts` 里确认是否已有同一现实地点，优先复用 `locationId`。同一个现实建筑里确实需要两个独立点位时（例如车站与站前公园），也可以保留两个不同的 `locationId`。
 
-## 图片位怎么用
+## 图片与生图流程
 
-详情头图使用 [`PhotoSlot`](src/components/PhotoSlot.tsx)。没有图片时显示带太阳、等高线、山影的原创占位画面；如果 `src` 为空或加载失败不会出现破图。当前两部作品的所有地点都使用占位画面，不使用未经授权的剧照、漫画或动画截图。
+详情头图使用 [`PhotoSlot`](src/components/PhotoSlot.tsx)。当前 82 个地点各有一张本地 WebP 图片，位于 `public/images/places/<locationId>.webp`，由 `src/data/placeImages.ts` 映射到地点数据。所有图片统一标注 `AI ILLUSTRATION · 场景插画` 与 `AI 生成场景插画（非实景照片）· gpt-image-2.6-flare`；`kind: 'illustration'` 触发这层披露。没有图片、`src` 为空或加载失败时，会显示带太阳、等高线、山影的原创占位画面，不会出现破图。
 
-**现实地点图片**：在对应地点的数据里加 `image`：
+图片由工作区 `tools/astrainy-image.cjs` 调用 `gpt-image-2.6-flare` 生成（1536×1024 原图，按张计费），用 Pillow 居中裁成 16:10、缩至 1024×640 并压成 WebP。逐地点的提示词与统一画风在 [`scripts/place-image-prompts.mjs`](scripts/place-image-prompts.mjs)；批处理脚本 [`scripts/generate-place-images.mjs`](scripts/generate-place-images.mjs) 会跳过已有原图，支持 `--only id,id` 与断点续跑。已提交的成品不需要重新生成；重新生成前请确认模型费用。插画是艺术演绎：无法保证与真实建筑、陈设或地形完全一致，也不要将画面中的虚构元素当成实地导航依据。全站未使用未经授权的剧照、漫画或动画截图。
+
+**替换或添加图片**：在对应地点或场景的 `image` 中填写：
 
 ```ts
 image: {
@@ -171,12 +174,13 @@ image: {
   credit: '摄影：你的名字',
   license: 'CC BY-SA 4.0',
   sourceUrl: 'https://commons.wikimedia.org/…',
+  // kind: 'illustration',                 // AI 插画才需要；会显示 AI 标识与非实景说明
 }
 ```
 
 **作品专属场景图片**：在 `appearances` 的相应条目里加同样结构的 `image`。多部作品写同一地点时，各自可以有各自的场景图，而地点头图（现实风景）可以共用。
 
-上线前请确保图片为你自己拍摄、已获授权或采用兼容的开放许可，并在 `credit / license / sourceUrl` 中保留署名。图片地址失效或文件加载失败时，详情头图会自动回退到占位画面，作品场景图则会隐藏该图位，不会留下破图。
+上线前请确保图片为你自己拍摄、已获授权或采用兼容的开放许可，并在 `credit / license / sourceUrl` 中保留署名。图片地址失效或文件加载失败时，详情头图会自动回退到占位画面，作品场景图则会隐藏该图位，不会留下破图。若用 AI 插画替换，请保留 `kind: 'illustration'` 与非实景披露，避免访客把插画误认为实拍。
 
 ## 交互与 URL
 
@@ -341,7 +345,7 @@ gh repo create junrei-atlas --public --source=. --remote=origin --push
 - 都道府县边界：国土交通省「国土数値情報（行政区域データ）」N03，2026-01-01 版；本站使用 [Maderaojen Geodata Catalog](https://geo.maderaojen.me/en/) 的 `jp-prefectures` v1 / 2026-08-04.1 高精度数据（CC BY 4.0），加载时只做范围过滤与绕向校正。
 - 市区町村边界：[iHideck/geojson](https://github.com/iHideck/geojson) 的 `japan/municipalities` medium 版（源数据同为国土交通省 N03 2026 年、CC BY 4.0；用 Mapshaper 做约 200m 的拓扑保持简化），打包为约 1.7 MB 的 TopoJSON，只在放大到 6.5× 后由 `topojson-client` 转换并显示当前视野内的边界。更新边界数据：`npm run geodata:fetch`（需要联网）。
 - 高倍率街道底图：放大到 8.5× 后按需加载日本国土地理院「淡色地图（pale）」瓦片，提供道路、铁路、建筑轮廓、地形与日文地名；底图页脚署名「国土地理院」，按[地理院地图利用规约](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)使用，瓦片加载失败或离线时自动回退到本地矢量底图。
-- 字体：SIL Open Font License 1.1（Noto Serif SC、Noto Sans SC、Cormorant Garamond）。中文字体由 npm `subset-font`（HarfBuzz WASM）对可变字体裁剪：扫描 `src/` 与 `index.html` 的 1898 个用字，只保留界面实际用到的字形与完整字重轴；结果 `noto-sans-sc.woff2` 约 553 KB、`noto-serif-sc.woff2` 约 734 KB，Cormorant 仅保留 latin normal 约 35 KB。生成文件与 OFL 文本都在仓库内，普通构建不下载字体；新增文案后运行 `npm run fonts:build`（联网下载完整源字体到 `artifacts/font-sources/`）重新生成；许可文本见 `public/fonts/`。图标 Lucide（ISC License）。
+- 字体：SIL Open Font License 1.1（Noto Serif SC、Noto Sans SC、Cormorant Garamond）。中文字体由 npm `subset-font`（HarfBuzz WASM）对可变字体裁剪：扫描 `src/` 与 `index.html` 的 1900 个用字，只保留界面实际用到的字形与完整字重轴；结果 `noto-sans-sc.woff2` 约 566,540 字节、`noto-serif-sc.woff2` 约 752,472 字节，Cormorant 仅保留 latin normal 约 36 KB。生成文件与 OFL 文本都在仓库内，普通构建不下载字体；新增文案后运行 `npm run fonts:build`（联网下载完整源字体到 `artifacts/font-sources/`）重新生成；许可文本见 `public/fonts/`。图标 Lucide（ISC License）。
 
 ## 项目与联系
 

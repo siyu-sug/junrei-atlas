@@ -241,7 +241,16 @@ async function waitForHome(page, timeout = 5000) {
   const selectedBox = await page.locator('.map-marker.is-selected').boundingBox();
   assert.ok(selectedBox && selectedBox.x + selectedBox.width < drawerBox.x - 40, 'selected marker should sit in the left, non-covered map area');
   assert.equal(await page.locator('.detail__back').innerText(), '返回地图');
-  assert.ok((await page.locator('.photo-slot--empty').count()) === 1);
+  const heroImage = page.locator('.photo-slot--illustration img');
+  assert.equal(await heroImage.count(), 1, 'the detail should show its generated illustration');
+  await page.waitForFunction(() => {
+    const img = document.querySelector('.photo-slot--illustration img');
+    return Boolean(img && img.complete && img.naturalWidth === 1024 && img.naturalHeight === 640);
+  });
+  assert.match((await heroImage.getAttribute('alt')) ?? '', /AI 生成.*非实景照片/);
+  assert.ok((await page.locator('.photo-slot--illustration .photo-slot__eyebrow').innerText()).includes('AI ILLUSTRATION'));
+  assert.ok((await page.locator('.photo-slot--illustration figcaption').innerText()).includes('非实景照片'));
+  assert.equal(await page.locator('.photo-slot--empty').count(), 0);
   assert.equal(await page.locator('.detail__locate').count(), 0, 'the in-page locate button should be removed');
   const externalMap = page.locator('.detail__external');
   assert.equal(await externalMap.count(), 1, 'the detail should keep the external map link');
@@ -323,6 +332,7 @@ async function waitForHome(page, timeout = 5000) {
   assert.ok(aboutText.includes('342788389@qq.com'));
   assert.ok(aboutText.includes('QQ 群') && aboutText.includes('904538320'));
   assert.ok(aboutText.includes('街道底图') && aboutText.includes('国土地理院淡色地图'));
+  assert.ok(aboutText.includes('场景插画') && aboutText.includes('AI 艺术演绎'));
   const projectLink = page.locator('.about-dialog a[href="https://github.com/siyu-sug/junrei-atlas"]');
   const emailLink = page.locator('.about-dialog a[href="mailto:342788389@qq.com"]');
   assert.equal(await projectLink.count(), 1);
@@ -687,6 +697,11 @@ async function waitForHome(page, timeout = 5000) {
   await page.waitForSelector('.detail-drawer .detail');
   await page.waitForTimeout(500);
   assert.equal(await page.locator('.detail__title').innerText(), '八丈岛');
+  await page.waitForFunction(() => {
+    const img = document.querySelector('.photo-slot--illustration img');
+    return Boolean(img && img.complete && img.naturalWidth === 1024 && img.naturalHeight === 640);
+  });
+  assert.equal(await page.locator('.photo-slot--illustration img').count(), 1);
   let drawer = await page.locator('.detail-drawer').boundingBox();
   assert.ok(drawer && Math.round(drawer.x) === 0 && Math.round(drawer.y) === 0 && Math.round(drawer.width) === 390 && Math.round(drawer.height) === 844);
   assert.equal(await page.locator('.detail-back').count(), 0);

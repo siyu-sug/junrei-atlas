@@ -2,6 +2,7 @@ import type { Appearance, Location, Work } from './types';
 import { WORKS } from './works';
 import { LOCATIONS } from './locations';
 import { CONAN_LOCATIONS } from './conanLocations';
+import { PLACE_IMAGES } from './placeImages';
 import { DRAGON_RAJA_APPEARANCES } from './scenes/dragonRaja';
 import { CONAN_APPEARANCES } from './scenes/conan';
 
@@ -17,7 +18,10 @@ export interface Dataset {
  */
 export const DATASET: Dataset = {
   works: WORKS,
-  locations: [...LOCATIONS, ...CONAN_LOCATIONS],
+  locations: [...LOCATIONS, ...CONAN_LOCATIONS].map((location) => ({
+    ...location,
+    image: location.image ?? PLACE_IMAGES[location.id] ?? null,
+  })),
   appearances: [...DRAGON_RAJA_APPEARANCES, ...CONAN_APPEARANCES],
 };
 
@@ -72,5 +76,9 @@ export const SOURCE_NOTES = [
       { label: '地理院地图', url: 'https://maps.gsi.go.jp/' },
       { label: '利用规约', url: 'https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html' },
     ],
+  },
+  {
+    label: '场景插画',
+    detail: '82 张地点主图由 gpt-image-2.6-flare 依据各地点特征生成，统一为水彩 / 水粉气质的文学旅行插画。它们是 AI 艺术演绎，不是实景照片，也不应当作建筑、地形或路线的精确参考；虚构地点的画面纯属想象。',
   },
 ];

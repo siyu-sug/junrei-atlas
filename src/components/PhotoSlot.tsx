@@ -26,14 +26,18 @@ export function PhotoSlot({ image, eyebrow, title, subtitle, concept = false }: 
   }, [imageSrc]);
 
   if (image?.src && !imageFailed) {
+    const isIllustration = image.kind === 'illustration';
     return (
-      <figure className="photo-slot photo-slot--filled">
+      <figure className={`photo-slot photo-slot--filled${isIllustration ? ' photo-slot--illustration' : ''}`}>
         <img
           src={image.src}
           alt={image.alt || title}
           loading="lazy"
           onError={() => setImageFailed(true)}
         />
+        <span className="photo-slot__eyebrow photo-slot__eyebrow--filled" aria-hidden="true">
+          {isIllustration ? 'AI ILLUSTRATION · 场景插画' : 'PHOTO · 实景影像'}
+        </span>
         {image.credit ? (
           <figcaption>
             {image.credit}

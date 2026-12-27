@@ -162,6 +162,19 @@ describe('dataset integrity', () => {
     expect(Object.values(counts).reduce((sum, count) => sum + count, 0)).toBe(82);
   });
 
+  it('gives every location its own AI illustration and a non-photo disclosure', () => {
+    expect(DATASET.locations).toHaveLength(82);
+    expect(new Set(DATASET.locations.map((location) => location.image?.src)).size).toBe(82);
+    for (const location of DATASET.locations) {
+      expect(location.image?.src).toBe(`./images/places/${location.id}.webp`);
+      expect(location.image?.kind).toBe('illustration');
+      expect(location.image?.alt).toContain('AI 生成');
+      expect(location.image?.alt).toContain('非实景照片');
+      expect(location.image?.credit).toContain('非实景照片');
+      expect(location.image?.license).toBe('gpt-image-2.6-flare');
+    }
+  });
+
   it('only offers external map links for real-world or real-world-adjacent places', () => {
     const station = catalog.locationMap.get('baishinji')!;
     const redWell = catalog.locationMap.get('redwell')!;

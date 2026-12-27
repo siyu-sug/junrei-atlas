@@ -46,6 +46,27 @@ describe('PhotoSlot image reservation', () => {
     expect(html).not.toContain('photo-slot--empty');
   });
 
+  it('discloses AI-generated illustrations as non-photographic art', () => {
+    const html = renderToStaticMarkup(
+      <PhotoSlot
+        eyebrow="PHOTO SLOT · 实景影像位"
+        title="东京塔"
+        subtitle="留一格，给亲眼所见的风景。"
+        image={{
+          src: './images/places/tokyotower.webp',
+          alt: 'AI 生成的艺术场景插画：东京塔。非实景照片。',
+          credit: 'AI 生成场景插画（非实景照片）',
+          license: 'gpt-image-2.6-flare',
+          kind: 'illustration',
+        }}
+      />,
+    );
+    expect(html).toContain('photo-slot--illustration');
+    expect(html).toContain('AI ILLUSTRATION · 场景插画');
+    expect(html).toContain('AI 生成场景插画（非实景照片） · gpt-image-2.6-flare');
+    expect(html).not.toContain('photo-slot--empty');
+  });
+
   it('falls back to the designed placeholder when a configured image fails to load', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);

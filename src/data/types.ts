@@ -36,6 +36,8 @@ export interface ImageAsset {
   credit?: string;
   license?: string;
   sourceUrl?: string;
+  /** illustration = AI 场景插画（不是实景照片）；省略时沿用普通图片署名。 */
+  kind?: 'photo' | 'illustration';
 }
 
 export interface Quote {

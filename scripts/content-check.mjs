@@ -70,6 +70,16 @@ async function checkViewport(name, viewport, mobile) {
       { timeout: 5000 },
     );
     await page.waitForTimeout(110);
+    await page
+      .waitForFunction(
+        () => {
+          const img = document.querySelector('.photo-slot--filled img');
+          return Boolean(img && img.complete && img.naturalWidth > 0);
+        },
+        undefined,
+        { timeout: 4000 },
+      )
+      .catch(() => {});
 
     const metrics = await page.evaluate((locationId) => {
       const drawer = document.querySelector('.detail-drawer');
@@ -94,8 +104,13 @@ async function checkViewport(name, viewport, mobile) {
         badge,
         appearanceCount: document.querySelectorAll('.appearance').length,
         chapterCount: document.querySelectorAll('.chapter-list li').length,
-        hasPlaceholder: Boolean(document.querySelector('.photo-slot')),
-        hasConceptPlaceholder: Boolean(document.querySelector('.photo-slot--concept')),
+        hasImageSlot: Boolean(document.querySelector('.photo-slot')),
+        hasFilledImage: Boolean(document.querySelector('.photo-slot--filled img')),
+        hasIllustrationDisclosure: Boolean(document.querySelector('.photo-slot--illustration .photo-slot__eyebrow')),
+        imageLabel: document.querySelector('.photo-slot__eyebrow--filled')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+        imageSource: document.querySelector('.photo-slot--filled img')?.getAttribute('src') ?? '',
+        imageLoaded: Boolean(document.querySelector('.photo-slot--filled img')?.complete && document.querySelector('.photo-slot--filled img')?.naturalWidth > 0),
+        imageWidth: document.querySelector('.photo-slot--filled img')?.naturalWidth ?? 0,
         hasExternal: Boolean(document.querySelector('.detail__external')),
         hasDedupeNote: Boolean(document.querySelector('.dedupe-note')),
         workBar: document.querySelector('.appearance__work-name')?.textContent ?? '',
@@ -115,12 +130,16 @@ async function checkViewport(name, viewport, mobile) {
     if (!metrics.title) issues.push('missing title');
     if (metrics.appearanceCount < 1) issues.push('missing appearance');
     if (metrics.chapterCount < 1) issues.push('missing chapter');
-    if (!metrics.hasPlaceholder) issues.push('missing image slot');
+    if (!metrics.hasImageSlot) issues.push('missing image slot');
+    if (!metrics.hasFilledImage) issues.push('missing generated location illustration');
+    if (!metrics.hasIllustrationDisclosure) issues.push('missing AI illustration disclosure');
+    if (metrics.imageLabel !== 'AI ILLUSTRATION · 场景插画') issues.push(`unexpected image label: ${metrics.imageLabel}`);
+    if (metrics.imageSource !== `./images/places/${expected.id}.webp`) issues.push(`unexpected image source: ${metrics.imageSource}`);
+    if (!metrics.imageLoaded || metrics.imageWidth !== 1024) issues.push(`image did not load at 1024px: width ${metrics.imageWidth}`);
     if (metrics.docOverflowX || metrics.scrollOverflowX) issues.push('horizontal overflow');
     if (metrics.outOfBounds.length) issues.push(`content outside drawer: ${metrics.outOfBounds.join('; ')}`);
     if (metrics.badge === '虚构设定') {
       if (metrics.hasExternal) issues.push('fiction place exposes an external navigation link');
-      if (!metrics.hasConceptPlaceholder) issues.push('fiction place missing concept-art slot');
     } else if (!metrics.hasExternal) {
       issues.push('real-world-adjacent place missing external map link');
     }

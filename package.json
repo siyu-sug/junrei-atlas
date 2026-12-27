@@ -14,6 +14,7 @@
     "test:viewport": "node scripts/viewport-check.mjs",
     "geodata:fetch": "node scripts/fetch-geodata.mjs public/japan-prefectures.geojson && node scripts/fetch-municipalities.mjs public/japan-municipalities.topojson",
     "fonts:build": "node scripts/build-fonts.mjs",
+    "images:place": "node scripts/generate-place-images.mjs",
     "typecheck": "tsc --noEmit",
     "validate": "tsc --noEmit && vitest run --pool=threads && vite build"
   },
