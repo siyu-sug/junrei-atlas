@@ -110,12 +110,12 @@ describe('location deduplication and work filtering', () => {
 describe('dataset integrity', () => {
   const catalog = buildCatalog(DATASET);
 
-  it('contains two works, 82 uniquely located places, and 85 scenes', () => {
-    expect(catalog.works.map((work) => work.id)).toEqual(['dragon-raja', 'conan']);
-    expect(catalog.locations).toHaveLength(82);
-    expect(catalog.appearances).toHaveLength(85);
-    expect(new Set(catalog.locations.map((location) => location.id)).size).toBe(82);
-    expect(new Set(catalog.locations.map((location) => `${location.lat},${location.lng}`)).size).toBe(82);
+  it('contains three works, 100 uniquely located places, and 104 scenes', () => {
+    expect(catalog.works.map((work) => work.id)).toEqual(['dragon-raja', 'conan', 'your-name']);
+    expect(catalog.locations).toHaveLength(100);
+    expect(catalog.appearances).toHaveLength(104);
+    expect(new Set(catalog.locations.map((location) => location.id)).size).toBe(100);
+    expect(new Set(catalog.locations.map((location) => `${location.lat},${location.lng}`)).size).toBe(100);
   });
 
   it('covers all 45 places for the Dragon Raja filter', () => {
@@ -130,6 +130,36 @@ describe('dataset integrity', () => {
     expect(visible).toHaveLength(40);
     expect(countUniquePrefectures(visible)).toBe(18);
     expect(getWorkLocationCounts(catalog).get('conan')).toBe(40);
+  });
+
+  it('adds 19 Your Name places across 5 prefectures and shares Nagoya Station with Conan', () => {
+    const visible = getVisiblePlaces(catalog, new Set(['your-name']));
+    expect(visible).toHaveLength(19);
+    expect(countUniquePrefectures(visible)).toBe(5);
+    expect(getWorkLocationCounts(catalog).get('your-name')).toBe(19);
+    expect(visible.some((place) => place.location.id === 'itomori' && place.location.category === 'fiction')).toBe(true);
+    expect(visible.some((place) => place.location.id === 'maedaminami-station' && place.location.category === 'prototype')).toBe(true);
+    const withConan = getVisiblePlaces(catalog, new Set(['conan', 'your-name']));
+    expect(withConan).toHaveLength(58);
+    const shared = withConan
+      .filter((place) => new Set(place.appearances.map((scene) => scene.workId)).size > 1)
+      .map((place) => place.location.id);
+    expect(shared).toEqual(['nagoya-station']);
+    expect(getPlaceView(catalog, 'nagoya-station', new Set(['conan', 'your-name']))?.appearances.map((scene) => scene.workId)).toEqual([
+      'conan',
+      'your-name',
+    ]);
+  });
+
+  it('merges all three works into 100 pins across 27 prefectures and shares four places', () => {
+    const visible = getVisiblePlaces(catalog, new Set(['dragon-raja', 'conan', 'your-name']));
+    expect(visible).toHaveLength(100);
+    expect(countUniquePrefectures(visible)).toBe(27);
+    const shared = visible
+      .filter((place) => new Set(place.appearances.map((scene) => scene.workId)).size > 1)
+      .map((place) => place.location.id)
+      .sort();
+    expect(shared).toEqual(['nagoya-station', 'shibuya', 'skytree', 'tokyotower']);
   });
 
   it('merges both works into 82 pins across 25 prefectures and shares exactly three places', () => {
@@ -158,13 +188,13 @@ describe('dataset integrity', () => {
   it('keeps the four map categories in sync with the total place count', () => {
     const counts = { real: 0, prototype: 0, fiction: 0, gone: 0 };
     for (const location of catalog.locations) counts[location.category] += 1;
-    expect(counts).toEqual({ real: 60, prototype: 11, fiction: 9, gone: 2 });
-    expect(Object.values(counts).reduce((sum, count) => sum + count, 0)).toBe(82);
+    expect(counts).toEqual({ real: 76, prototype: 12, fiction: 10, gone: 2 });
+    expect(Object.values(counts).reduce((sum, count) => sum + count, 0)).toBe(100);
   });
 
   it('gives every location its own AI illustration and a non-photo disclosure', () => {
-    expect(DATASET.locations).toHaveLength(82);
-    expect(new Set(DATASET.locations.map((location) => location.image?.src)).size).toBe(82);
+    expect(DATASET.locations).toHaveLength(100);
+    expect(new Set(DATASET.locations.map((location) => location.image?.src)).size).toBe(100);
     for (const location of DATASET.locations) {
       expect(location.image?.src).toBe(`./images/places/${location.id}.webp`);
       expect(location.image?.kind).toBe('illustration');

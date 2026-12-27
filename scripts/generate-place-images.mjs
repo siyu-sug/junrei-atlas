@@ -1,4 +1,4 @@
-// 可选工具：调用工作区隔壁的 astrainy 生图 CLI 生成 82 张地点插画。
+// 可选工具：调用工作区隔壁的 astrainy 生图 CLI 生成当前全部地点插画（100 张）。
 // 默认跳过 artifacts/place-images-raw 中已有的 PNG；重新生成会按张计费。
 // 用法：node scripts/generate-place-images.mjs [--concurrency 3] [--only id,id]
 import { spawn } from 'node:child_process';

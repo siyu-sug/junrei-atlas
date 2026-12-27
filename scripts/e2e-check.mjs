@@ -116,13 +116,13 @@ async function waitForHome(page, timeout = 5000) {
 
   // 初始数据与作品颜色
   const initial = await mapState(page);
-  assert.equal(initial.represented, 82);
-  assert.equal(initial.markers, 82);
+  assert.equal(initial.represented, 100);
+  assert.equal(initial.markers, 100);
   assert.equal(initial.clusters, 0);
-  assert.equal(initial.nodeCount, 82);
+  assert.equal(initial.nodeCount, 100);
   assert.equal(initial.selected, 0);
-  assert.deepEqual(initial.workKey, ['龙族', '名侦探柯南']);
-  assert.ok(initial.countText.includes('82') && initial.countText.includes('2 部作品'));
+  assert.deepEqual(initial.workKey, ['龙族', '名侦探柯南', '你的名字。']);
+  assert.ok(initial.countText.includes('100') && initial.countText.includes('3 部作品'));
   assert.match(initial.transform, /^translate\(0,0\) scale\(1\)$/);
   const colors = await page.evaluate(() => ({
     otaru: getComputedStyle(document.querySelector('.map-marker[aria-label^="小樽运河"] .marker__ring')).stroke,
@@ -133,28 +133,40 @@ async function waitForHome(page, timeout = 5000) {
     shibuyaSegments: [...document.querySelectorAll('.map-marker[aria-label^="涩谷十字路口"] .marker__segment--ring')].map(
       (node) => getComputedStyle(node).stroke,
     ),
+    sugaRing: getComputedStyle(document.querySelector('.map-marker[aria-label^="须贺神社"] .marker__ring')).fill,
+    nagoyaSegments: [...document.querySelectorAll('.map-marker[aria-label^="JR 名古屋站"] .marker__segment--slice')].map(
+      (node) => getComputedStyle(node).fill,
+    ),
     legend: getComputedStyle(document.querySelector('.map-legend .legend-glyph--real .legend-glyph__ring')).fill,
   }));
   assert.equal(colors.otaru, 'rgb(179, 58, 48)', 'Dragon Raja prototype marker should use its red work color as stroke');
   assert.equal(colors.hachijo, 'rgb(39, 93, 138)', 'Conan marker should use its blue work color');
   assert.deepEqual(colors.towerSegments, ['rgb(179, 58, 48)', 'rgb(39, 93, 138)'], 'shared real pin uses two color slices');
   assert.deepEqual(colors.shibuyaSegments, ['rgb(179, 58, 48)', 'rgb(39, 93, 138)'], 'shared prototype pin uses two color arcs');
+  assert.equal(colors.sugaRing, 'rgb(107, 76, 154)', 'Your Name markers should use their violet work color');
+  assert.deepEqual(colors.nagoyaSegments, ['rgb(39, 93, 138)', 'rgb(107, 76, 154)'], 'Nagoya Station shares blue Conan and violet Your Name slices');
   summary.desktop.initial = initial;
   summary.desktop.initialColors = colors;
 
-  // 作品筛选：两部作品、单选、全清、全选与恢复
+  // 作品筛选：三部作品、单选、全清、全选与恢复
   await page.locator('.filter-trigger').click();
   await page.waitForSelector('.filter-popover');
   await page.waitForTimeout(320);
-  assert.equal(await page.locator('.filter-work').count(), 2);
+  assert.equal(await page.locator('.filter-work').count(), 3);
   assert.equal(await page.locator('.filter-work input').evaluateAll((items) => items.every((item) => item.checked)), true);
-  assert.deepEqual(await page.locator('.filter-work__count strong').allTextContents(), ['45', '40']);
+  assert.deepEqual(await page.locator('.filter-work__count strong').allTextContents(), ['45', '40', '19']);
   const popoverBox = await page.locator('.filter-popover').boundingBox();
   assert.ok(popoverBox && popoverBox.x >= 0 && popoverBox.x + popoverBox.width <= 1440 && popoverBox.y >= 0 && popoverBox.y + popoverBox.height <= 900);
   await shot(page, 'desktop-filter-both');
 
-  // 仅柯南
+  // 取消龙族 → 柯南 + 你的名字。
   await page.locator('.filter-work').nth(0).click();
+  await waitForPlaces(page, 58);
+  await page.waitForTimeout(250);
+  assert.deepEqual((await mapState(page)).workKey, ['名侦探柯南', '你的名字。']);
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan,your-name');
+  // 再取消你的名字。→ 仅柯南
+  await page.locator('.filter-work').nth(2).click();
   await waitForPlaces(page, 40);
   await page.waitForTimeout(320);
   let state = await mapState(page);
@@ -171,7 +183,7 @@ async function waitForHome(page, timeout = 5000) {
   await shot(page, 'desktop-filter-conan-only');
   summary.desktop.conanOnly = { state, colors: conanColors };
 
-  // 再加回龙族 → 82
+  // 再加回龙族 → 龙族 + 柯南 82
   await page.locator('.filter-work').nth(0).click();
   await waitForPlaces(page, 82);
   // 取消柯南 → 仅龙族 45
@@ -202,14 +214,14 @@ async function waitForHome(page, timeout = 5000) {
   assert.ok((await page.locator('.map-empty').innerText()).includes('请先在右上角选择'));
   await shot(page, 'desktop-filter-empty');
   await page.locator('.filter-popover__bulk-actions button', { hasText: '全选' }).click();
-  await waitForPlaces(page, 82);
+  await waitForPlaces(page, 100);
   await page.keyboard.press('Escape');
   await page.waitForSelector('.filter-popover', { state: 'detached' });
   assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('filter-trigger')), true);
 
   // 没有聚合圆点：任何筛选下都直接渲染全部独立图钉；放大后数量不变。
   const beforeZoom = await mapState(page);
-  assert.equal(beforeZoom.markers, 82);
+  assert.equal(beforeZoom.markers, 100);
   assert.equal(beforeZoom.clusters, 0);
   await page.locator('.map-control').first().click();
   await page.waitForTimeout(420);
@@ -217,10 +229,10 @@ async function waitForHome(page, timeout = 5000) {
   await page.waitForTimeout(420);
   const afterZoom = await mapState(page);
   assert.ok(zoomFromTransform(afterZoom.transform) > 2);
-  assert.ok(afterZoom.markers > 0 && afterZoom.markers <= 82);
+  assert.ok(afterZoom.markers > 0 && afterZoom.markers <= 100);
   assert.equal(afterZoom.nodeCount, afterZoom.markers);
   assert.equal(afterZoom.clusters, 0);
-  assert.ok(afterZoom.countText.includes('82 个地点'), 'HUD keeps the total country count while offscreen pins are culled');
+  assert.ok(afterZoom.countText.includes('100 个地点'), 'HUD keeps the total country count while offscreen pins are culled');
   await shot(page, 'desktop-zoomed');
   await page.locator('.map-control').last().click();
   await waitForHome(page);
@@ -305,6 +317,10 @@ async function waitForHome(page, timeout = 5000) {
   assert.ok(!(await page.locator('.appearance__work-name').innerText()).includes('龙族'));
   const conanTowerColor = await page.locator('.map-marker.is-selected .marker__ring').evaluate((el) => getComputedStyle(el).fill);
   assert.equal(conanTowerColor, 'rgb(39, 93, 138)');
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan,your-name');
+  // 再取消《你的名字。》，只留下柯南。
+  await page.locator('.filter-work').nth(2).click();
+  await waitForPlaces(page, 40);
   assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
   await shot(page, 'desktop-shared-conan-only');
   // 再取消柯南：全部清空，详情与选中状态一起收起
@@ -314,7 +330,7 @@ async function waitForHome(page, timeout = 5000) {
   assert.equal(new URL(page.url()).searchParams.get('works'), 'none');
   assert.equal(new URL(page.url()).searchParams.has('place'), false);
   await page.locator('.filter-popover__bulk-actions button', { hasText: '全选' }).click();
-  await waitForPlaces(page, 82);
+  await waitForPlaces(page, 100);
   await page.keyboard.press('Escape');
   await page.waitForSelector('.filter-popover', { state: 'detached' });
 
@@ -326,8 +342,8 @@ async function waitForHome(page, timeout = 5000) {
   await page.waitForTimeout(350);
   const aboutText = (await page.locator('.about-dialog').innerText()).replace(/\s+/g, ' ');
   assert.ok(aboutText.includes('龙族') && aboutText.includes('名侦探柯南'));
-  assert.ok(aboutText.includes('82 处故事地点'));
-  assert.ok(aboutText.includes('当前有 3 处现实地点'));
+  assert.ok(aboutText.includes('100 处故事地点') && aboutText.includes('3 部作品'));
+  assert.ok(aboutText.includes('当前有 4 处现实地点'));
   assert.ok(aboutText.includes('项目地址') && aboutText.includes('github.com/siyu-sug/junrei-atlas'));
   assert.ok(aboutText.includes('342788389@qq.com'));
   assert.ok(aboutText.includes('QQ 群') && aboutText.includes('904538320'));
@@ -397,8 +413,8 @@ async function waitForHome(page, timeout = 5000) {
   await page.waitForSelector('.filter-popover');
   await page.waitForTimeout(280);
   await page.locator('.filter-work').nth(0).click();
-  await waitForPlaces(page, 40);
-  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
+  await waitForPlaces(page, 58);
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan,your-name');
   await page.keyboard.press('Escape');
   await page.waitForSelector('.filter-popover', { state: 'detached' });
   await page.waitForTimeout(350);
@@ -413,29 +429,29 @@ async function waitForHome(page, timeout = 5000) {
   const detailSearch = new URL(page.url()).search;
   const placeId = new URL(page.url()).searchParams.get('place');
   assert.ok(placeId);
-  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan,your-name');
   const afterActionsHistoryLength = await page.evaluate(() => history.length);
   assert.equal(afterActionsHistoryLength, initialHistoryLength + 2);
 
-  // 后退一次：关掉详情，筛选保持「仅柯南」。
+  // 后退一次：关掉详情，筛选保持「柯南 + 你的名字。」。
   await page.goBack();
   await page.waitForSelector('.detail-drawer', { state: 'detached' });
-  await page.waitForFunction(() => document.querySelectorAll('.map-marker').length === 40, undefined, { timeout: 5000 });
-  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
+  await page.waitForFunction(() => document.querySelectorAll('.map-marker').length === 58, undefined, { timeout: 5000 });
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan,your-name');
   assert.equal(new URL(page.url()).searchParams.has('place'), false);
-  assert.equal((await mapState(page)).represented, 40);
+  assert.equal((await mapState(page)).represented, 58);
 
-  // 再后退一次：恢复初始的两部作品。
+  // 再后退一次：恢复初始的三部作品。
   await page.goBack();
-  await waitForPlaces(page, 82);
+  await waitForPlaces(page, 100);
   await page.waitForTimeout(300);
   assert.equal(new URL(page.url()).search, '');
   assert.equal((await mapState(page)).selected, 0);
 
-  // 前进两次：先恢复「仅柯南」，再恢复同一个地点详情。
+  // 前进两次：先恢复「柯南 + 你的名字。」，再恢复同一个地点详情。
   await page.goForward();
-  await waitForPlaces(page, 40);
-  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan');
+  await waitForPlaces(page, 58);
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'conan,your-name');
   await page.goForward();
   await page.waitForSelector('.detail-drawer .detail');
   await page.waitForTimeout(300);
@@ -443,16 +459,16 @@ async function waitForHome(page, timeout = 5000) {
   assert.equal(new URL(page.url()).search, detailSearch);
   assert.equal((await mapState(page)).selected, 1);
 
-  // 清空最后一部的筛选时，详情会被一起收起；这一步只应新增一条历史记录。
+  // 取消柯南后，详情里的八丈岛失去所属作品而收起；这一步只应新增一条历史记录。
   await page.locator('.filter-trigger').click();
   await page.waitForSelector('.filter-popover');
   await page.waitForTimeout(280);
   const beforeInvalidatingFilter = await page.evaluate(() => history.length);
   await page.locator('.filter-work').nth(1).click();
-  await page.waitForSelector('.map-empty');
+  await waitForPlaces(page, 19);
   await page.waitForSelector('.detail-drawer', { state: 'detached' });
   await page.waitForTimeout(150);
-  assert.equal(new URL(page.url()).searchParams.get('works'), 'none');
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'your-name');
   assert.equal(new URL(page.url()).searchParams.has('place'), false);
   assert.equal(await page.evaluate(() => history.length), beforeInvalidatingFilter + 1);
 
@@ -494,7 +510,7 @@ async function waitForHome(page, timeout = 5000) {
   });
 
   const initial = await mapState(page);
-  assert.equal(initial.markers, 82);
+  assert.equal(initial.markers, 100);
   assert.equal(initial.clusters, 0);
   const initialLabels = await labelCounts();
   assert.equal(initialLabels.regions, 8);
@@ -544,8 +560,8 @@ async function waitForHome(page, timeout = 5000) {
     await plus.click();
     await page.waitForTimeout(420);
     const state = await mapState(page);
-    assert.ok(state.markers > 0 && state.markers <= 82, 'visible markers are culled as the viewport tightens');
-    assert.ok(state.countText.includes('82 个地点'), 'HUD keeps the total of 82 places');
+    assert.ok(state.markers > 0 && state.markers <= 100, 'visible markers are culled as the viewport tightens');
+    assert.ok(state.countText.includes('100 个地点'), 'HUD keeps the total of 100 places');
     assert.equal(state.clusters, 0);
     if (index === 3) {
       prefectureZoom = { state, labels: await labelCounts() };
@@ -626,7 +642,7 @@ async function waitForHome(page, timeout = 5000) {
   assert.ok(mapBox && Math.round(mapBox.x) === 10 && Math.round(mapBox.y) === 70 && Math.round(mapBox.width) === 370);
   assert.equal(await page.locator('.hero').count(), 0);
   assert.equal(await page.locator('.place-card').count(), 0);
-  assert.equal((await mapState(page)).represented, 82);
+  assert.equal((await mapState(page)).represented, 100);
   summary.mobile.mapBox = mapBox;
   const mobileTargets = await page
     .locator('.brand, .explore-trigger, .about-trigger, .filter-trigger, .map-control, .map-legend__toggle')
@@ -674,6 +690,7 @@ async function waitForHome(page, timeout = 5000) {
   assert.ok(bulkTargets.every((target) => target.width >= 44 && target.height >= 44));
   await shot(page, 'mobile-filter-390');
   await page.locator('.filter-work').nth(0).click();
+  await page.locator('.filter-work').nth(2).click();
   await waitForPlaces(page, 40);
   assert.deepEqual((await mapState(page)).workKey, ['名侦探柯南']);
   assert.deepEqual(
@@ -688,7 +705,7 @@ async function waitForHome(page, timeout = 5000) {
   await page.locator('.filter-popover__bulk-actions button', { hasText: '清空' }).click();
   await page.waitForSelector('.map-empty');
   await page.locator('.filter-popover__bulk-actions button', { hasText: '全选' }).click();
-  await waitForPlaces(page, 82);
+  await waitForPlaces(page, 100);
   await page.keyboard.press('Escape');
   await page.waitForSelector('.filter-popover', { state: 'detached' });
 
@@ -778,6 +795,49 @@ async function waitForHome(page, timeout = 5000) {
   await context.close();
 }
 
+// ───────────────────────── 第三部作品《你的名字。》 ─────────────────────────
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'zh-CN' });
+  const page = await preparePage(context);
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await ready(page);
+  await page.locator('.filter-trigger').click();
+  await page.waitForSelector('.filter-popover');
+  await page.locator('.filter-work').nth(0).click();
+  await page.locator('.filter-work').nth(1).click();
+  await waitForPlaces(page, 19);
+  await page.waitForTimeout(300);
+  assert.deepEqual((await mapState(page)).workKey, ['你的名字。']);
+  assert.equal(new URL(page.url()).searchParams.get('works'), 'your-name');
+  const yourNameColors = await page.locator('.map-marker').evaluateAll((nodes) => [
+    ...new Set(nodes.map((node) => node.style.getPropertyValue('--marker-color'))),
+  ]);
+  assert.deepEqual(yourNameColors, ['#6b4c9a']);
+  await shot(page, 'desktop-filter-your-name');
+  await page.keyboard.press('Escape');
+
+  await page.goto(`${BASE}?place=suga-shrine`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.detail-drawer .detail');
+  await page.waitForFunction(() => {
+    const img = document.querySelector('.photo-slot--illustration img');
+    return Boolean(img && img.complete && img.naturalWidth === 1024 && img.naturalHeight === 640);
+  });
+  assert.equal(await page.locator('.detail__title').innerText(), '须贺神社 · 男坂');
+  assert.equal(await page.locator('.appearance').count(), 1);
+  assert.match(await page.locator('.appearance__synopsis').innerText(), /彗星|泷|三叶/);
+  await shot(page, 'desktop-your-name-suga');
+
+  await page.goto(`${BASE}?place=itomori`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.detail-drawer .detail');
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.detail__title').innerText(), '糸守町（架空）');
+  assert.equal(await page.locator('.status-badge').innerText(), '虚构设定');
+  assert.equal(await page.locator('.detail__external').count(), 0, 'fictional Itomori has no external map link');
+  await shot(page, 'desktop-your-name-itomori');
+  summary.features.yourName = { places: 19, color: '#6b4c9a', profile: 'suga-shrine', fictional: 'itomori' };
+  await context.close();
+}
+
 // ───────────────────────── 探索、清单、路线与打印 ─────────────────────────
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'zh-CN' });
@@ -788,7 +848,7 @@ async function waitForHome(page, timeout = 5000) {
   await page.waitForSelector('.explore-panel');
   await page.waitForTimeout(350);
   assert.equal(await page.evaluate(() => document.activeElement?.matches('.explore-search input')), true);
-  assert.equal(await page.locator('.explore-result').count(), 82);
+  assert.equal(await page.locator('.explore-result').count(), 100);
   await page.locator('.explore-search input').fill('清水寺');
   await page.waitForTimeout(250);
   assert.equal(await page.locator('.explore-result').count(), 1);
@@ -803,14 +863,14 @@ async function waitForHome(page, timeout = 5000) {
   await page.locator('.explore-trigger').click();
   await page.locator('.explore-search__clear').click();
   await page.locator('.explore-chip').filter({ hasText: '虚构设定' }).click();
-  await waitForPlaces(page, 9);
-  assert.equal(await page.locator('.explore-result').count(), 9);
+  await waitForPlaces(page, 10);
+  assert.equal(await page.locator('.explore-result').count(), 10);
   assert.equal(await page.locator('.explore-chip[aria-pressed="true"]').innerText().then((text) => text.includes('虚构设定')), true);
   assert.equal(new URL(page.url()).searchParams.get('kind'), 'fiction');
   await page.keyboard.press('Escape');
   await page.waitForSelector('.explore-panel', { state: 'detached' });
-  assert.equal((await mapState(page)).countText.includes('9 个地点'), true);
-  summary.features.search = { results: 9, category: 'fiction', url: page.url() };
+  assert.equal((await mapState(page)).countText.includes('10 个地点'), true);
+  summary.features.search = { results: 10, category: 'fiction', url: page.url() };
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await ready(page);
 
@@ -901,8 +961,8 @@ async function waitForHome(page, timeout = 5000) {
       km: Number(node.querySelector('.explore-result__distance')?.getAttribute('data-distance-km')),
     })),
   );
-  assert.equal(nearby.length, 82);
-  assert.equal(nearby[0].name, '银座 · 歌舞伎座');
+  assert.equal(nearby.length, 100);
+  assert.equal(nearby[0].name, 'JR 东京站');
   assert.ok(nearby.every((entry, index) => Number.isFinite(entry.km) && (index === 0 || entry.km >= nearby[index - 1].km)));
   assert.match(await page.locator('.explore-geo-message').innerText(), /位置只在本机计算/);
   await shot(page, 'explore-nearby-mobile');

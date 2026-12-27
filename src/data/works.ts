@@ -32,4 +32,16 @@ export const WORKS: Work[] = [
     mark: '柯',
     descriptor: '从剧场版到动画原创旅行篇，跟着推理足迹走遍日本。',
   },
+  {
+    id: 'your-name',
+    title: '你的名字。',
+    originalTitle: '君の名は。',
+    subtitle: '剧场动画',
+    creator: '新海诚',
+    period: '2016',
+    color: '#6b4c9a',
+    tint: '#e8def3',
+    mark: '名',
+    descriptor: '一颗彗星、一根结绳，把飞驒的山间小镇与东京的少年连在一起。',
+  },
 ];

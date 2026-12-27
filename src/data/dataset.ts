@@ -3,8 +3,10 @@ import { WORKS } from './works';
 import { LOCATIONS } from './locations';
 import { CONAN_LOCATIONS } from './conanLocations';
 import { PLACE_IMAGES } from './placeImages';
+import { YOUR_NAME_LOCATIONS } from './yourNameLocations';
 import { DRAGON_RAJA_APPEARANCES } from './scenes/dragonRaja';
 import { CONAN_APPEARANCES } from './scenes/conan';
+import { YOUR_NAME_APPEARANCES } from './scenes/yourName';
 
 export interface Dataset {
   works: Work[];
@@ -18,11 +20,11 @@ export interface Dataset {
  */
 export const DATASET: Dataset = {
   works: WORKS,
-  locations: [...LOCATIONS, ...CONAN_LOCATIONS].map((location) => ({
+  locations: [...LOCATIONS, ...CONAN_LOCATIONS, ...YOUR_NAME_LOCATIONS].map((location) => ({
     ...location,
     image: location.image ?? PLACE_IMAGES[location.id] ?? null,
   })),
-  appearances: [...DRAGON_RAJA_APPEARANCES, ...CONAN_APPEARANCES],
+  appearances: [...DRAGON_RAJA_APPEARANCES, ...CONAN_APPEARANCES, ...YOUR_NAME_APPEARANCES],
 };
 
 export const SOURCE_NOTES = [
@@ -61,6 +63,14 @@ export const SOURCE_NOTES = [
     ],
   },
   {
+    label: '《你的名字。》资料',
+    detail: '新海诚《你的名字。》（2016）电影本身的场景与设定；取景地参考 Screen Pilgrimage 的《你的名字。》条目与日本取景地整理，并区分现实取景地、粉丝整理的原型候选和虚构的糸守町。',
+    links: [
+      { label: 'Screen Pilgrimage', url: 'https://screenpilgrimage.com/zh-Hans/title/your-name/' },
+      { label: '维基百科', url: 'https://zh.wikipedia.org/wiki/%E4%BD%A0%E7%9A%84%E5%90%8D%E5%AD%97%E3%80%82' },
+    ],
+  },
+  {
     label: '行政边界',
     detail: '国土交通省「国土数値情報（行政区域データ）」N03（2026-01-01）：都道府县边界使用 Maderaojen Geodata Catalog 的高精度版；市区町村边界使用 iHideck/geojson 的 medium 版（保留拓扑、约 200m 简化）。两者均为 CC BY 4.0，本站仅作展示与视野裁剪。',
     links: [
@@ -79,6 +89,6 @@ export const SOURCE_NOTES = [
   },
   {
     label: '场景插画',
-    detail: '82 张地点主图由 gpt-image-2.6-flare 依据各地点特征生成，统一为水彩 / 水粉气质的文学旅行插画。它们是 AI 艺术演绎，不是实景照片，也不应当作建筑、地形或路线的精确参考；虚构地点的画面纯属想象。',
+    detail: '100 张地点主图由 gpt-image-2.6-flare 依据各地点特征生成，统一为水彩 / 水粉气质的文学旅行插画。它们是 AI 艺术演绎，不是实景照片，也不应当作建筑、地形或路线的精确参考；虚构地点的画面纯属想象。',
   },
 ];

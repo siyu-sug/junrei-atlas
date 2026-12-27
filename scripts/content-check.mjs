@@ -18,17 +18,21 @@ if (!EDGE) throw new Error('未找到浏览器，请用 EDGE_PATH 指定 Chrome 
 
 function readLocations(file) {
   const text = fs.readFileSync(file, 'utf8');
-  return [...text.matchAll(/id: "([^"]+)",\n    name: "([^"]+)",/g)].map((match) => ({
+  return [...text.matchAll(/id:\s*['"]([^'"]+)['"],\s*\n\s*name:\s*['"]([^'"]+)['"],/g)].map((match) => ({
     id: match[1],
     name: match[2],
     file,
   }));
 }
 
-const locations = [...readLocations('src/data/locations.ts'), ...readLocations('src/data/conanLocations.ts')];
-assert.equal(locations.length, 82, 'expected 82 unique source locations');
-assert.equal(new Set(locations.map((location) => location.id)).size, 82);
-const sharedIds = new Set(['tokyotower', 'skytree', 'shibuya']);
+const locations = [
+  ...readLocations('src/data/locations.ts'),
+  ...readLocations('src/data/conanLocations.ts'),
+  ...readLocations('src/data/yourNameLocations.ts'),
+];
+assert.equal(locations.length, 100, 'expected 100 unique source locations');
+assert.equal(new Set(locations.map((location) => location.id)).size, 100);
+const sharedIds = new Set(['tokyotower', 'skytree', 'shibuya', 'nagoya-station']);
 
 const browser = await chromium.launch({ executablePath: EDGE, headless: true });
 const report = { checked: 0, viewports: [], failures: [] };

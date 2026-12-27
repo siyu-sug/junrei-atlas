@@ -1,7 +1,7 @@
 import type { ImageAsset } from './types';
 
 /**
- * 82 张地点主图：由 gpt-image-2.6-flare 根据 scripts/place-image-prompts.mjs 生成，
+ * 100 张地点主图：由 gpt-image-2.6-flare 根据 scripts/place-image-prompts.mjs 生成，
  * 经裁切与 WebP 压缩后随站点打包。全部为 AI 场景插画，不是实景照片。
  */
 const illustration = (id: string, name: string): ImageAsset => ({
@@ -95,4 +95,22 @@ export const PLACE_IMAGES: Record<string, ImageAsset> = {
   'mount-hakodate': illustration('mount-hakodate', "函馆山"),
   'hachimanzaka': illustration('hachimanzaka', "八幡坂"),
   'kanemori-red-brick': illustration('kanemori-red-brick', "金森红砖仓库"),
+  'suga-shrine': illustration('suga-shrine', "须贺神社 · 男坂"),
+  'yotsuya-station': illustration('yotsuya-station', "JR 四谷站"),
+  'yotsuya-motomachi-footbridge': illustration('yotsuya-motomachi-footbridge', "南元町天桥"),
+  'sendagaya-station': illustration('sendagaya-station', "JR 千驮谷站"),
+  'jingu-gaien': illustration('jingu-gaien', "明治神宫外苑 · 银杏并木"),
+  'national-art-center': illustration('national-art-center', "国立新美术馆"),
+  'shinjuku-station': illustration('shinjuku-station', "JR 新宿站"),
+  'busta-shinjuku': illustration('busta-shinjuku', "Busta 新宿高速巴士总站"),
+  'tokyo-station': illustration('tokyo-station', "JR 东京站"),
+  'shibuya-station-west': illustration('shibuya-station-west', "涩谷站西口天桥"),
+  'hida-furukawa-station': illustration('hida-furukawa-station', "JR 飞驒古川站"),
+  'setogawa': illustration('setogawa', "濑户川与白壁土藏街"),
+  'hida-library': illustration('hida-library', "飞驒市图书馆"),
+  'keta-wakamiya': illustration('keta-wakamiya', "气多若宫神社"),
+  'suwa-lake': illustration('suwa-lake', "诹访湖"),
+  'tateishi-park': illustration('tateishi-park', "立石公园 · 诹访湖展望"),
+  'itomori': illustration('itomori', "糸守町（架空）"),
+  'maedaminami-station': illustration('maedaminami-station', "前田南站（糸守站原型候选）"),
 };

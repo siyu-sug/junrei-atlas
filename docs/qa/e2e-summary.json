@@ -16,16 +16,17 @@
       "ih": 900
     },
     "initial": {
-      "markers": 82,
+      "markers": 100,
       "clusters": 0,
-      "nodeCount": 82,
-      "represented": 82,
+      "nodeCount": 100,
+      "represented": 100,
       "selected": 0,
       "transform": "translate(0,0) scale(1)",
-      "countText": "显示 82 个地点· 2 部作品点击图钉查看",
+      "countText": "显示 100 个地点· 3 部作品点击图钉查看",
       "workKey": [
         "龙族",
-        "名侦探柯南"
+        "名侦探柯南",
+        "你的名字。"
       ],
       "empty": false
     },
@@ -39,6 +40,11 @@
       "shibuyaSegments": [
         "rgb(179, 58, 48)",
         "rgb(39, 93, 138)"
+      ],
+      "sugaRing": "rgb(107, 76, 154)",
+      "nagoyaSegments": [
+        "rgb(39, 93, 138)",
+        "rgb(107, 76, 154)"
       ],
       "legend": "rgb(51, 68, 63)"
     },
@@ -62,30 +68,32 @@
     },
     "zoomAndMarker": {
       "beforeZoom": {
-        "markers": 82,
+        "markers": 100,
         "clusters": 0,
-        "nodeCount": 82,
-        "represented": 82,
+        "nodeCount": 100,
+        "represented": 100,
         "selected": 0,
         "transform": "translate(0,0) scale(1)",
-        "countText": "显示 82 个地点· 2 部作品点击图钉查看",
+        "countText": "显示 100 个地点· 3 部作品点击图钉查看",
         "workKey": [
           "龙族",
-          "名侦探柯南"
+          "名侦探柯南",
+          "你的名字。"
         ],
         "empty": false
       },
       "afterZoom": {
-        "markers": 70,
+        "markers": 88,
         "clusters": 0,
-        "nodeCount": 70,
-        "represented": 70,
+        "nodeCount": 88,
+        "represented": 88,
         "selected": 0,
         "transform": "translate(-853.6658954788061,-637.8858492748955) scale(2.25)",
-        "countText": "显示 82 个地点· 2 部作品点击图钉查看",
+        "countText": "显示 100 个地点· 3 部作品点击图钉查看",
         "workKey": [
           "龙族",
-          "名侦探柯南"
+          "名侦探柯南",
+          "你的名字。"
         ],
         "empty": false
       },
@@ -127,16 +135,17 @@
       },
       "prefectureZoom": {
         "state": {
-          "markers": 56,
+          "markers": 73,
           "clusters": 0,
-          "nodeCount": 56,
-          "represented": 56,
+          "nodeCount": 73,
+          "represented": 73,
           "selected": 0,
-          "transform": "translate(-1603.2987993631195,-1198.0349943575259) scale(3.3476672897654205)",
-          "countText": "显示 82 个地点· 2 部作品点击图钉查看",
+          "transform": "translate(-1621.9652014097314,-1211.9831136223015) scale(3.375)",
+          "countText": "显示 100 个地点· 3 部作品点击图钉查看",
           "workKey": [
             "龙族",
-            "名侦探柯南"
+            "名侦探柯南",
+            "你的名字。"
           ],
           "empty": false
         },
@@ -152,16 +161,17 @@
       },
       "municipalityZoom": {
         "state": {
-          "markers": 7,
+          "markers": 14,
           "clusters": 0,
-          "nodeCount": 7,
-          "represented": 7,
+          "nodeCount": 14,
+          "represented": 14,
           "selected": 0,
-          "transform": "translate(-4503.087598650702,-3364.847854925074) scale(7.59375)",
-          "countText": "显示 82 个地点· 2 部作品点击图钉查看",
+          "transform": "translate(-4359.247741635689,-3257.3662162212827) scale(7.383129167867635)",
+          "countText": "显示 100 个地点· 3 部作品点击图钉查看",
           "workKey": [
             "龙族",
-            "名侦探柯南"
+            "名侦探柯南",
+            "你的名字。"
           ],
           "empty": false
         },
@@ -177,16 +187,17 @@
       },
       "cityZoom": {
         "state": {
-          "markers": 4,
+          "markers": 12,
           "clusters": 0,
-          "nodeCount": 4,
-          "represented": 4,
+          "nodeCount": 12,
+          "represented": 12,
           "selected": 0,
-          "transform": "translate(-7096.097756167575,-5302.4261220975695) scale(11.390625)",
-          "countText": "显示 82 个地点· 2 部作品点击图钉查看",
+          "transform": "translate(-6846.5146382319335,-5115.929812484827) scale(11.025167156279338)",
+          "countText": "显示 100 个地点· 3 部作品点击图钉查看",
           "workKey": [
             "龙族",
-            "名侦探柯南"
+            "名侦探柯南",
+            "你的名字。"
           ],
           "empty": false
         },
@@ -197,7 +208,7 @@
           "municipalities": 99,
           "municipalityLabels": 57,
           "streetTiles": 48,
-          "autoMarkers": 4
+          "autoMarkers": 7
         }
       },
       "maxZoom": {
@@ -208,10 +219,11 @@
           "represented": 3,
           "selected": 0,
           "transform": "translate(-174147.84267767647,-130128.71325207868) scale(256)",
-          "countText": "显示 82 个地点· 2 部作品点击图钉查看",
+          "countText": "显示 100 个地点· 3 部作品点击图钉查看",
           "workKey": [
             "龙族",
-            "名侦探柯南"
+            "名侦探柯南",
+            "你的名字。"
           ],
           "empty": false
         },
@@ -292,8 +304,8 @@
         }
       ],
       "resources": [
-        "noto-sans-sc-D6cBKSUo.woff2",
-        "noto-serif-sc-DU3Ory5o.woff2",
+        "noto-sans-sc-Db_Ctgou.woff2",
+        "noto-serif-sc-qrhzUKXk.woff2",
         "cormorant-garamond-latin-BtiUhbDj.woff2"
       ]
     },
@@ -322,18 +334,25 @@
         "represented": 4,
         "selected": 0,
         "transform": "translate(-1633.6452265706343,-3695.733118878791) scale(7.8)",
-        "countText": "显示 82 个地点· 2 部作品点击图钉查看",
+        "countText": "显示 100 个地点· 3 部作品点击图钉查看",
         "workKey": [
           "龙族",
-          "名侦探柯南"
+          "名侦探柯南",
+          "你的名字。"
         ],
         "empty": false
       }
     }
   },
   "features": {
+    "yourName": {
+      "places": 19,
+      "color": "#6b4c9a",
+      "profile": "suga-shrine",
+      "fictional": "itomori"
+    },
     "search": {
-      "results": 9,
+      "results": 10,
       "category": "fiction",
       "url": "http://127.0.0.1:4173/?kind=fiction"
     },
@@ -357,10 +376,10 @@
     },
     "nearby": {
       "nearest": {
-        "name": "银座 · 歌舞伎座",
-        "km": 1.29
+        "name": "JR 东京站",
+        "km": 0.143
       },
-      "count": 82
+      "count": 100
     },
     "pwa": {
       "manifest": "巡礼帖 · JUNREI ATLAS",

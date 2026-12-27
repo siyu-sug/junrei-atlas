@@ -82,7 +82,7 @@ for (const vp of viewports) {
   });
   assert.equal(metrics.hero, 0, `${vp.name}: hero should not exist`);
   assert.equal(metrics.cards, 0, `${vp.name}: left place cards should not exist`);
-  assert.equal(metrics.works, 2, `${vp.name}: both works should be active by default`);
+  assert.equal(metrics.works, 3, `${vp.name}: all three works should be active by default`);
   assert.equal(metrics.scrollWidth <= metrics.vw + 1 && metrics.bodyScrollWidth <= metrics.vw + 1, true, `${vp.name}: horizontal overflow`);
   assert.equal(metrics.scrollHeight, vp.height, `${vp.name}: page should fill exactly one viewport without scrolling`);
   assert.equal(metrics.topbar.h, vp.mobile ? 60 : 72, `${vp.name}: topbar height`);
@@ -109,7 +109,7 @@ for (const vp of viewports) {
   const popover = await page.locator('.filter-popover').boundingBox();
   assert.ok(popover, `${vp.name}: filter popover missing`);
   assert.ok(popover.x >= -0.5 && popover.y >= 0 && popover.x + popover.width <= vp.width + 0.5 && popover.y + popover.height <= vp.height + 0.5, `${vp.name}: filter popover out of viewport: ${JSON.stringify(popover)}`);
-  assert.equal(await page.locator('.filter-work').count(), 2);
+  assert.equal(await page.locator('.filter-work').count(), 3);
   await page.keyboard.press('Escape');
   await page.waitForSelector('.filter-popover', { state: 'detached' });
 

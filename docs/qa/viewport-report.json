@@ -43,9 +43,9 @@
     "hud": {
       "x": 44,
       "y": 110,
-      "w": 260,
+      "w": 267,
       "h": 119,
-      "right": 304,
+      "right": 311,
       "bottom": 229
     },
     "controls": {
@@ -80,13 +80,13 @@
       "right": 1878,
       "bottom": 1044
     },
-    "works": 2,
+    "works": 3,
     "h1Font": "28px",
     "popover": {
       "x": 1492,
       "y": 67.5,
       "width": 404,
-      "height": 434.75
+      "height": 522.875
     },
     "errors": []
   },
@@ -134,9 +134,9 @@
     "hud": {
       "x": 44,
       "y": 110,
-      "w": 260,
+      "w": 267,
       "h": 119,
-      "right": 304,
+      "right": 311,
       "bottom": 229
     },
     "controls": {
@@ -171,13 +171,13 @@
       "right": 1398,
       "bottom": 864
     },
-    "works": 2,
+    "works": 3,
     "h1Font": "28px",
     "popover": {
       "x": 1012,
       "y": 67.5,
       "width": 404,
-      "height": 434.75
+      "height": 522.875
     },
     "errors": []
   },
@@ -225,9 +225,9 @@
     "hud": {
       "x": 44,
       "y": 110,
-      "w": 260,
+      "w": 267,
       "h": 119,
-      "right": 304,
+      "right": 311,
       "bottom": 229
     },
     "controls": {
@@ -262,13 +262,13 @@
       "right": 1324,
       "bottom": 732
     },
-    "works": 2,
+    "works": 3,
     "h1Font": "28px",
     "popover": {
       "x": 938,
       "y": 67.5,
       "width": 404,
-      "height": 434.75
+      "height": 522.875
     },
     "errors": []
   },
@@ -316,9 +316,9 @@
     "hud": {
       "x": 44,
       "y": 110,
-      "w": 260,
+      "w": 267,
       "h": 119,
-      "right": 304,
+      "right": 311,
       "bottom": 229
     },
     "controls": {
@@ -353,13 +353,13 @@
       "right": 1238,
       "bottom": 684
     },
-    "works": 2,
+    "works": 3,
     "h1Font": "28px",
     "popover": {
       "x": 852,
       "y": 67.5,
       "width": 404,
-      "height": 434.75
+      "height": 522.875
     },
     "errors": []
   },
@@ -407,9 +407,9 @@
     "hud": {
       "x": 44,
       "y": 110,
-      "w": 260,
+      "w": 267,
       "h": 119,
-      "right": 304,
+      "right": 311,
       "bottom": 229
     },
     "controls": {
@@ -444,13 +444,13 @@
       "right": 0,
       "bottom": 0
     },
-    "works": 2,
+    "works": 3,
     "h1Font": "28px",
     "popover": {
       "x": 596,
       "y": 67.5,
       "width": 404,
-      "height": 434.75
+      "height": 522.875
     },
     "errors": []
   },
@@ -498,9 +498,9 @@
     "hud": {
       "x": 24,
       "y": 84,
-      "w": 157,
+      "w": 193,
       "h": 90,
-      "right": 181,
+      "right": 217,
       "bottom": 174
     },
     "controls": {
@@ -535,13 +535,13 @@
       "right": 0,
       "bottom": 0
     },
-    "works": 2,
+    "works": 3,
     "h1Font": "18px",
     "popover": {
       "x": 348,
       "y": 63.5,
       "width": 404,
-      "height": 455.15625
+      "height": 543.28125
     },
     "errors": []
   },
@@ -589,9 +589,9 @@
     "hud": {
       "x": 24,
       "y": 84,
-      "w": 157,
+      "w": 193,
       "h": 89,
-      "right": 181,
+      "right": 217,
       "bottom": 173
     },
     "controls": {
@@ -626,13 +626,13 @@
       "right": 0,
       "bottom": 0
     },
-    "works": 2,
+    "works": 3,
     "h1Font": "17px",
     "popover": {
       "x": 8,
       "y": 63.5,
       "width": 366,
-      "height": 440.453125
+      "height": 526.578125
     },
     "errors": []
   },
@@ -680,9 +680,9 @@
     "hud": {
       "x": 24,
       "y": 84,
-      "w": 157,
+      "w": 193,
       "h": 89,
-      "right": 181,
+      "right": 217,
       "bottom": 173
     },
     "controls": {
@@ -717,13 +717,13 @@
       "right": 0,
       "bottom": 0
     },
-    "works": 2,
+    "works": 3,
     "h1Font": "17px",
     "popover": {
       "x": 8,
       "y": 63.5,
       "width": 336,
-      "height": 440.453125
+      "height": 526.578125
     },
     "errors": []
   },
@@ -771,9 +771,9 @@
     "hud": {
       "x": 24,
       "y": 84,
-      "w": 157,
+      "w": 193,
       "h": 89,
-      "right": 181,
+      "right": 217,
       "bottom": 173
     },
     "controls": {
@@ -808,13 +808,13 @@
       "right": 0,
       "bottom": 0
     },
-    "works": 2,
+    "works": 3,
     "h1Font": "17px",
     "popover": {
       "x": 8,
       "y": 63.5,
       "width": 296,
-      "height": 476.84375
+      "height": 562.96875
     },
     "errors": []
   }
