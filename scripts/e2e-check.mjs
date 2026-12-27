@@ -322,6 +322,7 @@ async function waitForHome(page, timeout = 5000) {
   assert.ok(aboutText.includes('项目地址') && aboutText.includes('github.com/siyu-sug/junrei-atlas'));
   assert.ok(aboutText.includes('342788389@qq.com'));
   assert.ok(aboutText.includes('QQ 群') && aboutText.includes('904538320'));
+  assert.ok(aboutText.includes('街道底图') && aboutText.includes('国土地理院淡色地图'));
   const projectLink = page.locator('.about-dialog a[href="https://github.com/siyu-sug/junrei-atlas"]');
   const emailLink = page.locator('.about-dialog a[href="mailto:342788389@qq.com"]');
   assert.equal(await projectLink.count(), 1);
@@ -476,6 +477,7 @@ async function waitForHome(page, timeout = 5000) {
     cities: await page.locator('.map-city-label').count(),
     municipalities: await page.locator('.map-municipality').count(),
     municipalityLabels: await page.locator('.map-municipality-label').count(),
+    streetTiles: await page.locator('.map-street-tile').count(),
     autoMarkers: await page.locator('.marker-pill').evaluateAll(
       (nodes) => nodes.filter((node) => getComputedStyle(node).opacity === '1').length,
     ),
@@ -490,11 +492,33 @@ async function waitForHome(page, timeout = 5000) {
   assert.equal(initialLabels.cities, 0);
   assert.equal(initialLabels.municipalities, 0);
   assert.equal(initialLabels.municipalityLabels, 0);
+  assert.equal(initialLabels.streetTiles, 0);
   assert.equal(
     requestedUrls.some((url) => url.includes('japan-municipalities.topojson')),
     false,
     'the optional municipality layer must stay unloaded at country scale',
   );
+  assert.equal(
+    requestedUrls.some((url) => url.includes('cyberjapandata.gsi.go.jp')),
+    false,
+    'the street-level GSI tiles must stay unloaded before high zoom',
+  );
+
+  const waitForStreetTiles = async () => {
+    await page.waitForSelector('.map-street-tile', { timeout: 20000 });
+    await page.waitForFunction(
+      () => {
+        const tiles = Array.from(document.querySelectorAll('.map-street-tile'));
+        return (
+          tiles.length > 0 &&
+          tiles.every((tile) => tile.hasAttribute('data-loaded') || tile.hasAttribute('data-failed'))
+        );
+      },
+      undefined,
+      { timeout: 30000 },
+    );
+    await page.waitForTimeout(300);
+  };
 
   let prefectureZoom;
   let municipalityZoom;
@@ -516,6 +540,7 @@ async function waitForHome(page, timeout = 5000) {
       await page.waitForSelector('.map-municipality', { timeout: 15000 });
       municipalityZoom = { state, labels: await labelCounts() };
       assert.ok(municipalityZoom.labels.municipalities > 0, 'municipality boundaries should load at city scale');
+      assert.equal(municipalityZoom.labels.streetTiles, 0, 'street tiles start only at 8.5x');
       assert.equal(
         requestedUrls.some((url) => url.includes('japan-municipalities.topojson')),
         true,
@@ -524,20 +549,29 @@ async function waitForHome(page, timeout = 5000) {
       await shot(page, 'desktop-detail-municipality-zoom');
     }
     if (index === 6) {
+      await waitForStreetTiles();
       cityZoom = { state, labels: await labelCounts() };
       assert.ok(cityZoom.labels.cities > 0, 'city labels should appear at city scale');
       assert.ok(cityZoom.labels.municipalities > 0, 'municipality boundaries should stay visible');
       assert.ok(cityZoom.labels.municipalityLabels > 0, 'municipality names should appear at high zoom');
       assert.ok(cityZoom.labels.autoMarkers > 0, 'non-overlapping marker labels should open automatically');
+      assert.ok(cityZoom.labels.streetTiles > 0, 'GSI pale street tiles should appear at high zoom');
+      assert.equal(
+        requestedUrls.some((url) => url.includes('cyberjapandata.gsi.go.jp')),
+        true,
+        'the street tile layer should be fetched on demand',
+      );
       await shot(page, 'desktop-detail-city-zoom');
     }
     if (index === 14) {
+      await waitForStreetTiles();
       maxZoom = { state, labels: await labelCounts() };
       assert.ok(zoomFromTransform(state.transform) >= 255.99, state.transform);
       assert.equal(await plus.isDisabled(), true);
       assert.ok(maxZoom.labels.cities > 0);
       assert.ok(maxZoom.labels.autoMarkers > 0);
       assert.ok(maxZoom.labels.municipalities > 0);
+      assert.ok(maxZoom.labels.streetTiles > 0);
       await shot(page, 'desktop-max-zoom');
     }
   }
@@ -545,7 +579,9 @@ async function waitForHome(page, timeout = 5000) {
   await page.locator('.map-control').last().click();
   await waitForHome(page);
   assert.match((await mapState(page)).transform, /^translate\(0,0\) scale\(1\)$/);
-  assert.equal((await labelCounts()).regions, 8);
+  const resetLabels = await labelCounts();
+  assert.equal(resetLabels.regions, 8);
+  assert.equal(resetLabels.streetTiles, 0);
   summary.desktop.detailZoom = {
     initialLabels,
     prefectureZoom,

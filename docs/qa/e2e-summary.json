@@ -81,7 +81,7 @@
         "nodeCount": 70,
         "represented": 70,
         "selected": 0,
-        "transform": "translate(-853.6658954788061,-637.8858492748955) scale(2.25)",
+        "transform": "translate(-853.0290769439357,-637.4099985537864) scale(2.249067523755132)",
         "countText": "显示 82 个地点· 2 部作品点击图钉查看",
         "workKey": [
           "龙族",
@@ -122,6 +122,7 @@
         "cities": 0,
         "municipalities": 0,
         "municipalityLabels": 0,
+        "streetTiles": 0,
         "autoMarkers": 0
       },
       "prefectureZoom": {
@@ -145,6 +146,7 @@
           "cities": 0,
           "municipalities": 0,
           "municipalityLabels": 0,
+          "streetTiles": 0,
           "autoMarkers": 0
         }
       },
@@ -169,6 +171,7 @@
           "cities": 4,
           "municipalities": 245,
           "municipalityLabels": 0,
+          "streetTiles": 0,
           "autoMarkers": 0
         }
       },
@@ -193,6 +196,7 @@
           "cities": 6,
           "municipalities": 99,
           "municipalityLabels": 57,
+          "streetTiles": 48,
           "autoMarkers": 4
         }
       },
@@ -217,6 +221,7 @@
           "cities": 1,
           "municipalities": 3,
           "municipalityLabels": 0,
+          "streetTiles": 70,
           "autoMarkers": 3
         }
       }

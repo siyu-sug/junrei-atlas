@@ -1792,6 +1792,33 @@ img {
   fill: #efd6ca;
 }
 
+.map-street-tiles {
+  opacity: 0.72;
+  filter: saturate(0.55) contrast(0.9) sepia(0.12);
+  pointer-events: none;
+}
+
+.map-street-tile {
+  image-rendering: auto;
+}
+
+.map-prefecture-outlines {
+  pointer-events: none;
+}
+
+.map-prefecture-outline {
+  fill: none;
+  stroke: rgba(251, 248, 239, 0.92);
+  stroke-width: 1.05px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-prefecture-outline.is-active {
+  stroke: var(--accent-deep);
+  stroke-width: 1.45px;
+}
+
 .map-municipalities {
   pointer-events: none;
 }

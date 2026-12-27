@@ -38,6 +38,8 @@ const MAX_ZOOM = 256;
 const MUNICIPALITY_MIN_ZOOM = 6.5;
 const MUNICIPALITY_LABEL_MIN_ZOOM = 10.5;
 const AUTO_MARKER_LABEL_MIN_ZOOM = 8.5;
+const STREET_MAP_MIN_ZOOM = 8.5;
+const STREET_TILE_URL = 'https://cyberjapandata.gsi.go.jp/xyz/pale';
 // 用 MultiPoint 而不是 Polygon 作为 fitExtent 的参照物：只取四个角的平面投影范围，
 // 不涉及球面多边形的绕向问题。
 const BASE_FIT_GEOMETRY: MultiPoint = {
@@ -171,8 +173,23 @@ interface MunicipalityShape {
   name: string;
 }
 
+interface StreetTile {
+  key: string;
+  url: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+/** 选择最接近当前视图分辨率的国土地理院淡色地图瓦片层级。 */
+function getStreetTileZoom(projectionScale: number, viewK: number): number {
+  const pixelsPerDegree = projectionScale * (Math.PI / 180) * viewK;
+  return clamp(Math.round(Math.log2(pixelsPerDegree / (256 / 360))), 8, 18);
 }
 
 function buildProjection(geo: JapanGeo, width: number, height: number): GeoProjection {
@@ -321,6 +338,7 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [hoveredPrefecture, setHoveredPrefecture] = useState<string | null>(null);
   const [legendOpen, setLegendOpen] = useState(false);
+  const [streetTileZoom, setStreetTileZoom] = useState<number | null>(null);
   const compactLegend = useMediaQuery('(max-width: 1100px)');
 
   // ── 尺寸监听 ───────────────────────────────────────────────
@@ -380,6 +398,22 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     if (!geo || size.width === 0 || size.height === 0) return null;
     return buildProjection(geo, size.width, size.height);
   }, [geo, size.width, size.height]);
+
+  // 街道瓦片只在高倍率下启用；缩放停稳约 180ms 后再切换瓦片层级，
+  // 避免连续滚轮 / 双指缩放时同时请求多个层级的上百张图片。
+  const desiredStreetTileZoom =
+    projection && view.k >= STREET_MAP_MIN_ZOOM ? getStreetTileZoom(projection.scale(), view.k) : null;
+  useEffect(() => {
+    if (desiredStreetTileZoom === null) {
+      setStreetTileZoom(null);
+      return;
+    }
+    if (streetTileZoom === desiredStreetTileZoom) return;
+    const timer = window.setTimeout(() => setStreetTileZoom(desiredStreetTileZoom), 180);
+    return () => window.clearTimeout(timer);
+    // 用视口变换本身作为依赖：只要还在拖拽 / 缩放，就持续推迟瓦片层级切换，
+    // 停稳约 180ms 后才换瓦片，避免新图片解码插进缩放动画里。
+  }, [desiredStreetTileZoom, streetTileZoom, view.k, view.x, view.y]);
 
   const shapes = useMemo(() => {
     if (!geo || !projection) return null;
@@ -752,6 +786,52 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
     return result;
   }, [municipalityIndex, municipalityShapeCache, projection, size.width, size.height, view.k, view.x, view.y]);
 
+  // 高倍率街道底图：按需加载国土地理院淡色地图瓦片（道路、铁路、建筑轮廓与地名）。
+  // 瓦片作为 <image> 放进取景变换内，与本地矢量边界 / 图钉共用同一个投影坐标系。
+  const visibleStreetTiles = useMemo<StreetTile[]>(() => {
+    if (!projection?.invert || streetTileZoom === null || view.k < STREET_MAP_MIN_ZOOM) return [];
+    const pad = 12;
+    const northWest = projection.invert([(-view.x - pad) / view.k, (-view.y - pad) / view.k]);
+    const southEast = projection.invert([
+      (size.width - view.x + pad) / view.k,
+      (size.height - view.y + pad) / view.k,
+    ]);
+    if (!northWest || !southEast) return [];
+    const z = streetTileZoom;
+    const n = 2 ** z;
+    const tileX = (lng: number) => Math.floor(((lng + 180) / 360) * n);
+    const tileY = (lat: number) => {
+      const rad = clamp(lat, -85.05112878, 85.05112878) * (Math.PI / 180);
+      return Math.floor(((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n);
+    };
+    const minX = Math.max(0, tileX(Math.min(northWest[0], southEast[0])) - 1);
+    const maxX = Math.min(n - 1, tileX(Math.max(northWest[0], southEast[0])) + 1);
+    const minY = Math.max(0, Math.min(tileY(northWest[1]), tileY(southEast[1])) - 1);
+    const maxY = Math.min(n - 1, Math.max(tileY(northWest[1]), tileY(southEast[1])) + 1);
+    if ((maxX - minX + 1) * (maxY - minY + 1) > 180) return [];
+    const tiles: StreetTile[] = [];
+    for (let y = minY; y <= maxY; y += 1) {
+      for (let x = minX; x <= maxX; x += 1) {
+        const west = (x / n) * 360 - 180;
+        const east = ((x + 1) / n) * 360 - 180;
+        const north = (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI;
+        const south = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 1)) / n))) * 180) / Math.PI;
+        const topLeft = projection([west, north]);
+        const bottomRight = projection([east, south]);
+        if (!topLeft || !bottomRight) continue;
+        tiles.push({
+          key: `street-${z}-${x}-${y}`,
+          url: `${STREET_TILE_URL}/${z}/${x}/${y}.png`,
+          x: topLeft[0],
+          y: topLeft[1],
+          width: bottomRight[0] - topLeft[0],
+          height: bottomRight[1] - topLeft[1],
+        });
+      }
+    }
+    return tiles;
+  }, [projection, streetTileZoom, size.width, size.height, view.x, view.y, view.k]);
+
   // 更高倍率时显示互不碰撞的市区町村名，让「金沢市 / 白山市 / 野々市市」这类
   // 城市内部细节真正可读；城市与图钉标注留给后面的更高优先级图层。
   const visibleMunicipalityLabels = useMemo(() => {
@@ -847,6 +927,38 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
                   />
                 ))}
               </g>
+              {visibleStreetTiles.length > 0 ? (
+                <>
+                  <g className="map-street-tiles" aria-hidden="true">
+                    {visibleStreetTiles.map((tile) => (
+                      <image
+                        key={tile.key}
+                        className="map-street-tile"
+                        href={tile.url}
+                        x={tile.x}
+                        y={tile.y}
+                        width={tile.width}
+                        height={tile.height}
+                        preserveAspectRatio="none"
+                        onLoad={(event) => event.currentTarget.setAttribute('data-loaded', 'true')}
+                        onError={(event) => {
+                          event.currentTarget.setAttribute('visibility', 'hidden');
+                          event.currentTarget.setAttribute('data-failed', 'true');
+                        }}
+                      />
+                    ))}
+                  </g>
+                  <g className="map-prefecture-outlines" aria-hidden="true">
+                    {visiblePrefectures.map((prefecture) => (
+                      <path
+                        key={`outline-${prefecture.code}`}
+                        d={prefecture.d}
+                        className={`map-prefecture-outline${activePrefecture === prefecture.code ? ' is-active' : ''}`}
+                      />
+                    ))}
+                  </g>
+                </>
+              ) : null}
               {visibleMunicipalities.length > 0 ? (
                 <g className="map-municipalities" aria-hidden="true">
                   {visibleMunicipalities.map((municipality) => (
@@ -1106,7 +1218,9 @@ export const JapanMap = forwardRef<JapanMapHandle, JapanMapProps>(function Japan
       {geo ? <OkinawaInset geo={geo} /> : null}
 
       <div className="map-meta" aria-hidden="true">
-        <span>BASEMAP · MLIT / CC BY 4.0</span>
+        <span>
+          BASEMAP · MLIT / CC BY 4.0{visibleStreetTiles.length > 0 ? ' + 国土地理院' : ''}
+        </span>
         <span>图钉为故事坐标，非导航建议</span>
       </div>
 

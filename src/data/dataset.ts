@@ -65,4 +65,12 @@ export const SOURCE_NOTES = [
       { label: '国土交通省', url: 'https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html' },
     ],
   },
+  {
+    label: '街道底图',
+    detail: '放大到街道尺度后按需加载国土地理院淡色地图（pale）瓦片，叠加道路、铁路、建筑轮廓、地形起伏与日文注记；瓦片加载失败或离线时自动回退到本地矢量底图。',
+    links: [
+      { label: '地理院地图', url: 'https://maps.gsi.go.jp/' },
+      { label: '利用规约', url: 'https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html' },
+    ],
+  },
 ];
